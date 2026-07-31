@@ -1,0 +1,15 @@
+.venv/
+.pytest_cache/
+.ruff_cache/
+.tmp/
+pytest-cache-files-*/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.env
+data/private/
+artifacts/private/
+artifacts/cache.sqlite3
+artifacts/demo*/
