@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+title: Explanation Reward Benchmark
+message: If you use this software or benchmark, please cite it using this metadata.
+type: software
+authors:
+  - family-names: Pham
+    given-names: Triet
+repository-code: https://github.com/evoltriet/explanation-reward-benchmark
+url: https://github.com/evoltriet/explanation-reward-benchmark
+version: 0.1.0
+date-released: 2026-07-30
+license: MIT
+

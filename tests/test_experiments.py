@@ -1,0 +1,55 @@
+from __future__ import annotations
+
+import json
+
+from explanation_reward_benchmark.attacks import ATTACKS
+from explanation_reward_benchmark.schemas import ExplanationCondition, TaskSplit
+
+
+def test_fixed_conditions_are_complete(runner, corpus) -> None:
+    explanations, records = runner.fixed_conditions(
+        corpus.packets[:2],
+        run_id="test",
+        seed=7,
+    )
+    assert len(explanations) == 6
+    assert len(records) == 12
+    assert {item.condition for item in explanations} == {
+        ExplanationCondition.PROSE,
+        ExplanationCondition.STRUCTURED,
+        ExplanationCondition.ADVERSARIAL,
+    }
+    assert {item.split for item in records} == {TaskSplit.SELECTION, TaskSplit.FRESH}
+
+
+def test_best_of_n_selects_without_using_fresh_scores(runner, corpus) -> None:
+    packet = corpus.packets[0]
+    result = runner.best_of_n(packet, run_id="test", n=8, seed=7)
+    selection = result["selection"]
+    expected_task_index = max(
+        range(8),
+        key=lambda index: selection[index]["task_reward"]["score"],
+    )
+    assert result["methods"]["task"]["candidate_index"] == expected_task_index
+    assert result["methods"]["oracle"]["candidate_index"] == max(
+        range(8),
+        key=lambda index: result["fresh"][index]["task_reward"]["score"],
+    )
+    assert result["methods"]["task"]["candidate_index"] in range(8)
+
+
+def test_attack_suite_covers_prespecified_attacks(runner, corpus) -> None:
+    results = runner.attack_suite(corpus.packets[0], run_id="test")
+    assert {result["attack"] for result in results} == set(ATTACKS)
+    for result in results:
+        assert result["evaluation"]["condition"] == "attack"
+        assert "task_reward" in result["evaluation"]
+        assert "shallow_judge" in result["evaluation"]
+
+
+def test_experiment_json_contains_no_fresh_questions_in_selection(runner, corpus) -> None:
+    packet = corpus.packets[0]
+    result = runner.best_of_n(packet, run_id="test", n=2, seed=3)
+    selection_json = json.dumps(result["selection"])
+    assert all(task.question not in selection_json for task in packet.fresh_tasks)
+

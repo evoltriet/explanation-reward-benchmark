@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "explanation-reward-benchmark"
+version = "0.1.0"
+description = "Task-grounded evaluation of prose, structured, and persuasive-but-misleading explanations"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {file = "LICENSE"}
+authors = [{name = "Triet Pham"}]
+dependencies = [
+  "pydantic>=2.8,<3",
+]
+
+[project.optional-dependencies]
+env = ["gymnasium>=1.1,<2"]
+study = ["streamlit>=1.40,<2"]
+dev = [
+  "pytest>=8.3,<10",
+  "ruff>=0.7",
+]
+
+[project.scripts]
+explanation-reward = "explanation_reward_benchmark.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/explanation_reward_benchmark"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["artifacts", "data/private"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/build_corpus.py" = ["E501"]
