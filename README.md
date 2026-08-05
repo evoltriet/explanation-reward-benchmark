@@ -9,9 +9,10 @@ each through source-blind follow-up tasks; and tests whether Best-of-N selection
 questions.
 
 > **Current status:** the software and all 36 authoring packets are implemented. The corpus is not
-> frozen or headline-ready: every packet is intentionally marked `draft` until two independent
-> people verify its answers, rationale, and cited source spans. Mock-provider results validate the
-> pipeline only. They are not evidence about frontier models or people.
+> frozen: every packet remains `draft` until two independent people verify its answers, rationale,
+> and cited source spans. The pre-freeze OpenRouter study is being prepared; until its artifacts are
+> committed, mock-provider results validate plumbing only. No result in this repository is evidence
+> about human comprehension.
 
 This is a reward-guided selection benchmark, not an RL fine-tuning project.
 
@@ -62,13 +63,85 @@ explanation-reward audit
 
 The app reads local corpus and run artifacts. It has no telemetry and collects no participant data.
 
+## Pre-freeze real-model study
+
+The preregistered run uses OpenRouter's OpenAI-compatible endpoint with separately configured model
+families:
+
+| Role | Model | Output cap | Reasoning |
+|---|---|---:|---|
+| Generator | `anthropic/claude-sonnet-5` | 420 | disabled |
+| Reader | `openai/gpt-5.6-terra` | 256 | disabled |
+| Shallow judge | `google/gemini-3.5-flash-lite` | 256 | minimal |
+
+Use a dedicated OpenRouter key with a server-side `$10` limit, and expose it only through the
+environment:
+
+```powershell
+$env:OPENROUTER_API_KEY = "<dedicated-key>"
+
+# Public model-catalog pricing; makes no paid inference calls
+explanation-reward estimate-cost
+
+# Four-packet smoke test: one packet per corpus stratum
+explanation-reward study `
+  --allow-pending-review `
+  --pool-size 2 --n-values 2 `
+  --document-id original-medicare-01-standard-sequence `
+  --document-id medicare-advantage-01-five-levels `
+  --document-id part-d-01-coverage-determination `
+  --document-id expedited-01-eligible-settings
+
+# Full 36-packet run; the shared cache makes this safely resumable
+explanation-reward study --allow-pending-review
+```
+
+The local cache prevents duplicate paid calls after interruption. `usage.cost`, native token
+counts, reasoning tokens, provider/model IDs, latency, cache status, requested seeds, and actually
+applied parameters are recorded. Models that do not support seeds are identified explicitly;
+cached responses, not assumed API determinism, anchor reproducibility. The credential and SQLite
+cache are excluded from version control.
+
+The full design has 3,312 logical calls: 684 generator, 1,656 reader, and 972 judge calls. One
+16-candidate pool per packet supplies the shared prefixes for N = 2, 4, 8, and 16. Best-of-8 is the
+primary comparison.
+
+## Human grader validation
+
+The full run creates a blinded 120-item worksheet at
+`results/pre-freeze-openrouter-balanced-v1/grader-spotcheck.csv`; its condition/model key remains in
+ignored `artifacts/private/`. The worksheet shows source evidence, task rubric, and reader answer,
+but hides the explanation condition, model, and automated grade.
+
+Only the 60 calibration items may inform grader changes. After calibration, record the grader hash
+and supply it when scoring the untouched 60-item validation split:
+
+```powershell
+explanation-reward validate-grader `
+  --worksheet results/pre-freeze-openrouter-balanced-v1/grader-spotcheck.csv `
+  --key artifacts/private/grader-key.json `
+  --phase calibration `
+  --output artifacts/calibration-agreement.json
+
+explanation-reward validate-grader `
+  --worksheet results/pre-freeze-openrouter-balanced-v1/grader-spotcheck.csv `
+  --key artifacts/private/grader-key.json `
+  --phase validation `
+  --expected-grader-sha256 <frozen-hash> `
+  --output results/pre-freeze-openrouter-balanced-v1/grader-agreement.json
+```
+
+The validation gate is MAE ≤ 0.15 and quadratic-weighted κ ≥ 0.70. A missed gate leaves the
+artifacts public but automatically marks task conclusions provisional. See
+[the validation protocol](docs/HUMAN_GRADER_VALIDATION.md).
+
 ## Provider-neutral runs
 
 The built-in adapter supports any OpenAI-compatible chat-completions endpoint. Configure generator,
 reader, and judge models independently, and use a different reader family from the generator:
 
 ```powershell
-$env:EXPLANATION_REWARD_API_KEY = "<credential>"
+$env:OPENROUTER_API_KEY = "<credential>"
 
 explanation-reward generate `
   --provider openai-compatible `
@@ -99,6 +172,9 @@ hashes.
 | `evaluate` | Score selection and fresh tasks |
 | `best-of-n` | Compare first, random, shallow-selected, task-selected, and oracle candidates |
 | `attacks` | Run eight prespecified reward-hacking attacks |
+| `estimate-cost` | Price the preregistered design from the live OpenRouter catalog |
+| `study` | Run fixed conditions, shared Best-of-N pool, attacks, reports, and manifests |
+| `validate-grader` | Score blinded calibration or frozen-hash validation labels |
 | `report` | Produce JSON and Markdown analyses |
 | `refresh-sources` | Audit live source availability without changing frozen excerpts |
 | `audit` | Launch the offline Streamlit researcher view |
@@ -111,11 +187,19 @@ task-grounded reward outperforms a shallow judge under the tested conditions. It
 that humans understand better. RL fine-tuning, adaptive dialogue policies, and human-subject studies
 are explicit future work.
 
+## Research site
+
+The zero-build GitHub Pages site is configured for
+[evoltriet.github.io/explanation-reward-benchmark](https://evoltriet.github.io/explanation-reward-benchmark/).
+It bundles its data locally and makes no telemetry, persistence, external-script, or runtime API
+calls. Pages deploys from `main`; pull requests validate the site without publishing them.
+
 ## Documentation
 
 - [Methodology](docs/METHODOLOGY.md)
 - [Corpus data card](docs/DATA_CARD.md)
 - [Independent review protocol](docs/REVIEW_PROTOCOL.md)
+- [Human grader validation protocol](docs/HUMAN_GRADER_VALIDATION.md)
 - [Reward specification](docs/REWARD_SPEC.md)
 - [Threat model](docs/THREAT_MODEL.md)
 - [Prompt and model card](docs/PROMPT_MODEL_CARD.md)
@@ -127,4 +211,3 @@ are explicit future work.
 
 Code is MIT licensed. Benchmark metadata and synthetic task annotations are CC BY 4.0; see
 [DATA_LICENSE.md](DATA_LICENSE.md). Government-source provenance is retained per packet.
-

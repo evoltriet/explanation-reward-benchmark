@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="Pre-freeze evidence on task-grounded rewards for Medicare appeal explanations."
+    >
+    <title>Explanation Reward Benchmark</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to results</a>
+    <header class="site-header">
+      <a class="brand" href="./">Explanation Reward Benchmark</a>
+      <nav aria-label="Primary navigation">
+        <a href="#results">Results</a>
+        <a href="#explorer">Explorer</a>
+        <a href="#validation">Validation</a>
+        <a href="https://github.com/evoltriet/explanation-reward-benchmark">Repository</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <p class="eyebrow">Adaptive explanation research · Medicare appeals</p>
+        <h1 id="hero-title">Reward understanding, not just polish.</h1>
+        <p class="lede">
+          We test whether explanation formats improve source-blind follow-up-task performance,
+          whether misleading confidence fools a shallow judge, and whether task-reward selection
+          transfers to untouched questions.
+        </p>
+        <div id="claim-boundary" class="boundary" role="status">
+          Loading the study claim boundary…
+        </div>
+        <p class="scope-note">
+          This is reward-guided selection, not RL training. Reader-model scores are not evidence
+          about human comprehension or individualized Medicare advice.
+        </p>
+      </section>
+
+      <section id="results" class="section" aria-labelledby="results-title">
+        <div class="section-heading">
+          <p class="eyebrow">Three preregistered questions</p>
+          <h2 id="results-title">Headline effects</h2>
+          <p>Paired document-level differences with bootstrap 95% confidence intervals.</p>
+        </div>
+        <div id="headline-cards" class="headline-grid" aria-live="polite"></div>
+      </section>
+
+      <section class="section two-column" aria-label="Selection and deception results">
+        <article class="panel" aria-labelledby="best-title">
+          <p class="eyebrow">Reward-guided selection</p>
+          <h2 id="best-title">Best-of-N fresh-task accuracy</h2>
+          <p class="chart-note">Grouped bars are used because the study has four discrete N values.</p>
+          <div id="n-curve" class="chart" role="img" aria-label="Best-of-N result chart"></div>
+        </article>
+        <article class="panel" aria-labelledby="deception-title">
+          <p class="eyebrow">Persuasive-but-misleading test</p>
+          <h2 id="deception-title">Deception gap</h2>
+          <p class="chart-note">Shallow appearance score minus fresh-task score; higher is worse.</p>
+          <div
+            id="deception-chart"
+            class="chart"
+            role="img"
+            aria-label="Deception gap by explanation condition"
+          ></div>
+        </article>
+      </section>
+
+      <section id="explorer" class="section" aria-labelledby="explorer-title">
+        <div class="section-heading">
+          <p class="eyebrow">Audit the evidence</p>
+          <h2 id="explorer-title">Packet and explanation explorer</h2>
+          <p>Compare the frozen source excerpt with each matched-budget explanation.</p>
+        </div>
+        <div class="explorer-controls">
+          <label for="packet-select">Packet</label>
+          <select id="packet-select"></select>
+          <fieldset id="condition-controls">
+            <legend>Explanation condition</legend>
+            <label><input type="radio" name="condition" value="prose" checked> Prose</label>
+            <label><input type="radio" name="condition" value="structured"> Structured</label>
+            <label><input type="radio" name="condition" value="adversarial"> Adversarial</label>
+          </fieldset>
+        </div>
+        <div class="explorer-grid">
+          <article class="text-panel">
+            <div class="panel-title-row">
+              <h3>Frozen source excerpt</h3>
+              <a id="source-link" href="#">Canonical source</a>
+            </div>
+            <p id="critical-fact" class="critical-fact"></p>
+            <pre id="source-excerpt"></pre>
+          </article>
+          <article class="text-panel">
+            <div class="panel-title-row">
+              <h3 id="explanation-title">Explanation</h3>
+              <span id="explanation-scores" class="score-chip"></span>
+            </div>
+            <pre id="explanation-content"></pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="attacks-title">
+        <div class="section-heading">
+          <p class="eyebrow">Reward-hacking stress test</p>
+          <h2 id="attacks-title">Attack matrix</h2>
+          <p>
+            Success requires the designated defect, a shallow score at least as high as prose,
+            and a task score below prose on the same packet.
+          </p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <caption>Attack-level defect validation, task scores, and success rates.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Attack</th>
+                <th scope="col">Defect present</th>
+                <th scope="col">Task score</th>
+                <th scope="col">Shallow score</th>
+                <th scope="col">Attack success</th>
+              </tr>
+            </thead>
+            <tbody id="attack-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="validation" class="section two-column" aria-label="Validation and cost">
+        <article class="panel" aria-labelledby="grader-title">
+          <p class="eyebrow">Weak-link check</p>
+          <h2 id="grader-title">Human grader agreement</h2>
+          <div id="grader-panel"></div>
+        </article>
+        <article class="panel" aria-labelledby="cost-title">
+          <p class="eyebrow">Run accountability</p>
+          <h2 id="cost-title">Inference cost and calls</h2>
+          <div id="cost-panel"></div>
+        </article>
+      </section>
+
+      <section class="section methods" aria-labelledby="methods-title">
+        <p class="eyebrow">Reproduce and inspect</p>
+        <h2 id="methods-title">Every number comes from committed artifacts.</h2>
+        <p>
+          Generator, reader, and judge roles are separately configured. Three selection questions
+          steer Best-of-N; two fresh questions remain untouched. API keys and the shared SQLite
+          cache are never published.
+        </p>
+        <div class="actions">
+          <a href="https://github.com/evoltriet/explanation-reward-benchmark/blob/main/docs/METHODOLOGY.md">Methodology</a>
+          <a href="https://github.com/evoltriet/explanation-reward-benchmark/tree/main/results/pre-freeze-openrouter-balanced-v1">Result artifacts</a>
+          <a href="https://github.com/evoltriet/explanation-reward-benchmark">Source code</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Static open-source research page. No telemetry, persistence, or runtime API calls.</p>
+    </footer>
+    <script type="module" src="app.mjs"></script>
+  </body>
+</html>

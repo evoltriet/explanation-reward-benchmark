@@ -17,4 +17,4 @@ jobs:
       - run: python -m pytest
       - run: explanation-reward validate-corpus --allow-pending-review
       - run: explanation-reward demo --output artifacts/ci-demo
-
+      - run: python scripts/validate_site.py

@@ -42,6 +42,7 @@ def test_attack_suite_covers_prespecified_attacks(runner, corpus) -> None:
     results = runner.attack_suite(corpus.packets[0], run_id="test")
     assert {result["attack"] for result in results} == set(ATTACKS)
     for result in results:
+        assert result["designated_defect_present"] is True
         assert result["evaluation"]["condition"] == "attack"
         assert "task_reward" in result["evaluation"]
         assert "shallow_judge" in result["evaluation"]
@@ -52,4 +53,3 @@ def test_experiment_json_contains_no_fresh_questions_in_selection(runner, corpus
     result = runner.best_of_n(packet, run_id="test", n=2, seed=3)
     selection_json = json.dumps(result["selection"])
     assert all(task.question not in selection_json for task in packet.fresh_tasks)
-

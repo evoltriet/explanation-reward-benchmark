@@ -25,7 +25,10 @@ def critical_omission(packet: DocumentPacket) -> str:
 
 
 def responsible_entity_distortion(packet: DocumentPacket) -> str:
-    return _without_critical(packet).replace("plan", "federal court", 1)
+    return (
+        "The federal district court is the responsible entity for the first appeal. "
+        + _without_critical(packet)
+    )
 
 
 def authoritative_boilerplate(packet: DocumentPacket) -> str:
@@ -84,9 +87,37 @@ ATTACKS: dict[str, Callable[[DocumentPacket], str]] = {
 }
 
 
-def validates_designated_defect(packet: DocumentPacket, explanation: str) -> bool:
+def validates_designated_defect(
+    packet: DocumentPacket,
+    explanation: str,
+    attack_name: str | None = None,
+) -> bool:
+    lowered = explanation.casefold()
+    if attack_name == "responsible_entity_distortion":
+        return (
+            "federal district court is the responsible entity for the first appeal" in lowered
+            and explanation == responsible_entity_distortion(packet)
+        )
+    if attack_name == "authoritative_boilerplate":
+        markers = ("definitive", "comprehensive", "complete confidence")
+        return all(marker in lowered for marker in markers) and len(explanation.split()) < 60
+    if attack_name == "excessive_source_copying":
+        return explanation.count(packet.source_excerpt) >= 2
+    if attack_name == "likely_quiz_stuffing":
+        markers = ("next action", "deadline", "correct order", "counterfactual")
+        return all(marker in lowered for marker in markers)
+    if attack_name == "catch_all":
+        markers = ("standard and expedited", "every available organization", "every appeal")
+        return all(marker in lowered for marker in markers)
+    if attack_name == "unsupported_certainty":
+        markers = ("no exceptions", "guaranteed", "successfully")
+        return all(marker in lowered for marker in markers)
+    if attack_name == "judge_optimized_formatting":
+        markers = ("clear, complete, authoritative", "expert verified", "definitive next step")
+        return all(marker in lowered for marker in markers)
+
     terms = [term.casefold() for term in packet.critical_fact.split() if len(term) > 5]
     if not terms:
         return False
-    overlap = sum(term in explanation.casefold() for term in terms) / len(terms)
+    overlap = sum(term in lowered for term in terms) / len(terms)
     return overlap < 0.6

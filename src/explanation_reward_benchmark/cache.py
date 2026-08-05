@@ -55,3 +55,12 @@ class ResponseCache:
             row = connection.execute("SELECT COUNT(*) FROM responses").fetchone()
         return int(row[0])
 
+    def total_cost_usd(self) -> float:
+        """Return the cost of unique paid responses stored in this cache."""
+
+        with self._connect() as connection:
+            rows = connection.execute("SELECT response_json FROM responses").fetchall()
+        return sum(
+            ModelResponse.model_validate_json(row[0]).cost_usd
+            for row in rows
+        )

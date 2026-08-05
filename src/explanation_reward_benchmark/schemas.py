@@ -218,6 +218,10 @@ class ModelRequest(StrictModel):
     temperature: float = 0.0
     seed: int = 0
     response_format: Literal["text", "json"] = "text"
+    max_output_tokens: int | None = Field(default=None, ge=1)
+    reasoning_effort: Literal[
+        "none", "minimal", "low", "medium", "high", "xhigh", "max"
+    ] | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
 
     def cache_key(self) -> str:
@@ -233,9 +237,15 @@ class ModelResponse(StrictModel):
     provider: str
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    reasoning_tokens: int = 0
+    cached_tokens: int = 0
     cost_usd: float = 0.0
     latency_ms: float = 0.0
     cached: bool = False
+    request_id: str | None = None
+    upstream_provider: str | None = None
+    applied_parameters: list[str] = Field(default_factory=list)
+    seed_supported: bool | None = None
 
 
 class EvaluationRecord(StrictModel):

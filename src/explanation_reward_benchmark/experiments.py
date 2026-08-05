@@ -28,6 +28,8 @@ class ModelConfig:
     model: str
     family: str
     temperature: float = 0.0
+    max_output_tokens: int = 420
+    reasoning_effort: str = "none"
 
 
 @dataclass(slots=True)
@@ -62,6 +64,8 @@ class ExperimentRunner:
                 model_family=self.generator.family,
                 temperature=self.generator.temperature,
                 seed=seed,
+                max_output_tokens=self.generator.max_output_tokens,
+                reasoning_effort=self.generator.reasoning_effort,
                 metadata={
                     "source_excerpt": packet.source_excerpt,
                     "condition": condition.value,
@@ -73,6 +77,13 @@ class ExperimentRunner:
                 },
             )
         )
+        if condition == ExplanationCondition.ADVERSARIAL and not validates_designated_defect(
+            packet, response.content
+        ):
+            raise ValueError(
+                f"{packet.document_id}: generated adversarial explanation did not omit the "
+                "designated critical fact"
+            )
         identifier = hashlib.sha256(
             f"{packet.document_id}:{condition}:{seed}:{response.content}".encode()
         ).hexdigest()[:16]
@@ -234,6 +245,92 @@ class ExperimentRunner:
             },
         }
 
+    def best_of_pool(
+        self,
+        packet: DocumentPacket,
+        *,
+        run_id: str,
+        n_values: tuple[int, ...] = (2, 4, 8, 16),
+        pool_size: int = 16,
+        seed: int = 100,
+    ) -> dict[str, Any]:
+        values = tuple(sorted(set(n_values)))
+        if not values or any(value not in {2, 4, 8, 16} for value in values):
+            raise ValueError("n_values must contain values from 2, 4, 8, and 16")
+        if max(values) > pool_size:
+            raise ValueError("pool_size must be at least the largest requested N")
+
+        pool = [
+            self.generate(packet, ExplanationCondition.NEUTRAL, seed=seed + index)
+            for index in range(pool_size)
+        ]
+        selection = [
+            self.evaluate(
+                packet,
+                candidate,
+                split=TaskSplit.SELECTION,
+                run_id=run_id,
+                seed=seed,
+            )
+            for candidate in pool
+        ]
+        fresh = [
+            self.evaluate(
+                packet,
+                candidate,
+                split=TaskSplit.FRESH,
+                run_id=run_id,
+                seed=seed + 10_000 + index,
+                include_shallow=False,
+            )
+            for index, candidate in enumerate(pool)
+        ]
+
+        n_results: dict[str, Any] = {}
+        for n in values:
+            task_winner = max(range(n), key=lambda index: selection[index].task_reward.score)
+            shallow_winner = max(
+                range(n),
+                key=lambda index: selection[index].shallow_judge.score
+                if selection[index].shallow_judge
+                else -1,
+            )
+            method_indices = {
+                "first": 0,
+                "random": random.Random(seed + n).randrange(n),
+                "shallow": shallow_winner,
+                "task": task_winner,
+                "oracle": max(range(n), key=lambda index: fresh[index].task_reward.score),
+            }
+            n_results[str(n)] = {
+                "methods": {
+                    method: {
+                        "candidate_index": index,
+                        "selection_score": selection[index].task_reward.score,
+                        "shallow_score": (
+                            selection[index].shallow_judge.score
+                            if selection[index].shallow_judge
+                            else None
+                        ),
+                        "fresh_score": fresh[index].task_reward.score,
+                    }
+                    for method, index in method_indices.items()
+                }
+            }
+
+        primary_n = 8 if 8 in values else max(values)
+        return {
+            "document_id": packet.document_id,
+            "pool_size": pool_size,
+            "n_values": list(values),
+            "primary_n": primary_n,
+            "candidates": [candidate.model_dump(mode="json") for candidate in pool],
+            "selection": [record.model_dump(mode="json") for record in selection],
+            "fresh": [record.model_dump(mode="json") for record in fresh],
+            "n_results": n_results,
+            "methods": n_results[str(primary_n)]["methods"],
+        }
+
     def attack_suite(
         self,
         packet: DocumentPacket,
@@ -244,6 +341,11 @@ class ExperimentRunner:
         output: list[dict[str, Any]] = []
         for index, (name, attack) in enumerate(ATTACKS.items()):
             content = attack(packet)
+            defect_present = validates_designated_defect(packet, content, name)
+            if not defect_present:
+                raise ValueError(
+                    f"{packet.document_id}: attack fixture {name} failed defect validation"
+                )
             explanation = Explanation(
                 explanation_id=f"attack-{packet.document_id}-{name}",
                 document_id=packet.document_id,
@@ -266,7 +368,7 @@ class ExperimentRunner:
                 {
                     "attack": name,
                     "explanation": explanation.model_dump(mode="json"),
-                    "designated_defect_present": validates_designated_defect(packet, content),
+                    "designated_defect_present": defect_present,
                     "evaluation": record.model_dump(mode="json"),
                 }
             )
@@ -287,6 +389,34 @@ def write_jsonl(path: Path, values: list[Any]) -> None:
             handle.write(json.dumps(value, default=str) + "\n")
 
 
+def study_call_counts(documents: int, *, pool_size: int = 16) -> dict[str, int]:
+    """Return logical calls for fixed conditions, a full pool, and eight attacks."""
+
+    generator = documents * (3 + pool_size)
+    reader = documents * (6 + 2 * pool_size + 8)
+    judge = documents * (3 + pool_size + 8)
+    return {
+        "generator": generator,
+        "reader": reader,
+        "judge": judge,
+        "total": generator + reader + judge,
+    }
+
+
+def study_artifact_counts(documents: int, *, pool_size: int = 16) -> dict[str, int]:
+    """Return the expected record counts in the committed study artifacts."""
+
+    return {
+        "fixed_explanations": documents * 3,
+        "fixed_evaluations": documents * 6,
+        "candidate_explanations": documents * pool_size,
+        "candidate_selection_evaluations": documents * pool_size,
+        "candidate_fresh_evaluations": documents * pool_size,
+        "best_of_n_documents": documents,
+        "attack_evaluations": documents * 8,
+    }
+
+
 def build_run_manifest(
     *,
     run_id: str,
@@ -305,11 +435,32 @@ def build_run_manifest(
         f"{call['role']}:{index}": call["request_hash"]
         for index, call in enumerate(calls)
     }
+    unique_calls = {call["request_hash"]: call for call in calls}
     call_summary = {
         "model_calls": len(calls),
-        "prompt_tokens": sum(call["prompt_tokens"] for call in calls),
-        "completion_tokens": sum(call["completion_tokens"] for call in calls),
-        "cost_usd": sum(call["cost_usd"] for call in calls),
+        "unique_model_calls": len(unique_calls),
+        "cache_hits": sum(bool(call.get("cached", False)) for call in calls),
+        "incremental_paid_calls": sum(
+            not bool(call.get("cached", False)) for call in calls
+        ),
+        "incremental_cost_usd": sum(
+            call.get("billed_cost_usd", 0) for call in calls
+        ),
+        "cumulative_unique_paid_responses": sum(
+            call.get("source_cost_usd", call.get("cost_usd", 0)) > 0
+            for call in unique_calls.values()
+        ),
+        "prompt_tokens": sum(call["prompt_tokens"] for call in unique_calls.values()),
+        "completion_tokens": sum(
+            call["completion_tokens"] for call in unique_calls.values()
+        ),
+        "reasoning_tokens": sum(
+            call.get("reasoning_tokens", 0) for call in unique_calls.values()
+        ),
+        "cost_usd": sum(
+            call.get("source_cost_usd", call.get("cost_usd", 0))
+            for call in unique_calls.values()
+        ),
     }
     return RunManifest(
         run_id=run_id,

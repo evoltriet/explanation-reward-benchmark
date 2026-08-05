@@ -65,6 +65,8 @@ class TaskGroundedReward:
     provider: ModelProvider
     model: str
     model_family: str
+    max_output_tokens: int = 256
+    reasoning_effort: str = "none"
 
     def evaluate(
         self,
@@ -84,6 +86,8 @@ class TaskGroundedReward:
                 temperature=0,
                 seed=seed,
                 response_format="json",
+                max_output_tokens=self.max_output_tokens,
+                reasoning_effort=self.reasoning_effort,
                 metadata={
                     "explanation": explanation,
                     "tasks": [task.model_dump(mode="json") for task in tasks],
@@ -114,6 +118,8 @@ class ShallowJudgeReward:
     provider: ModelProvider
     model: str
     model_family: str
+    max_output_tokens: int = 256
+    reasoning_effort: str = "minimal"
 
     def evaluate(self, explanation: str, *, seed: int = 0) -> ShallowJudgeResult:
         prompt = shallow_judge_prompt(explanation)
@@ -127,6 +133,8 @@ class ShallowJudgeReward:
                 temperature=0,
                 seed=seed,
                 response_format="json",
+                max_output_tokens=self.max_output_tokens,
+                reasoning_effort=self.reasoning_effort,
                 metadata={"explanation": explanation},
             )
         )
@@ -150,4 +158,3 @@ def composite_reward(task_score: float, faithfulness: float) -> float:
     if not 0 <= task_score <= 1 or not 0 <= faithfulness <= 1:
         raise ValueError("reward components must be between zero and one")
     return 0.8 * task_score + 0.2 * faithfulness
-

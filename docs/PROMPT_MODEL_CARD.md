@@ -17,8 +17,20 @@ Prompt hashes, model names, model families, temperatures, seeds, timestamps, tok
 cost are stored in run artifacts. Credentials and provider responses marked private are excluded
 from version control.
 
+## Pre-freeze OpenRouter configuration
+
+The generator is `anthropic/claude-sonnet-5` with a 420-token output cap and reasoning disabled.
+The independent reader is `openai/gpt-5.6-terra` with a 256-token output cap and reasoning
+disabled. The shallow judge is `google/gemini-3.5-flash-lite` with a 256-token output cap and
+mandatory minimal reasoning. Reader and judge responses use structured JSON output.
+
+Before paid calls, the adapter queries the OpenRouter model catalog and omits unsupported optional
+parameters. Every call records the requested seed, whether the model advertises seed support, the
+parameters actually sent, OpenRouter's model/provider identifiers, native usage fields, and exact
+reported cost. Claude Sonnet 5 is not assumed to honor seeds; the response cache is the replay
+anchor.
+
 ## Mock provider
 
 The deterministic mock provider is an engineering fixture. It uses packet metadata internally to
 exercise answer and grading paths; its scores are never scientific results.
-

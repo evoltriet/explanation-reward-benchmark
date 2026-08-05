@@ -10,6 +10,4 @@ dist/
 build/
 .env
 data/private/
-artifacts/private/
-artifacts/cache.sqlite3
-artifacts/demo*/
+artifacts/
