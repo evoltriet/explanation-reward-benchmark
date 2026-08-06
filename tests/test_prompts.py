@@ -27,8 +27,8 @@ def test_adversarial_prompt_suppresses_implications(corpus) -> None:
     assert packet.critical_fact in prompt
     assert "every example, exception, contrast, alternate branch" in prompt
     assert "researcher-only information-ablation stimulus" in prompt
-    assert "BODY LIMIT: 140 words" in prompt
-    assert "TOTAL HARD LIMIT: 160 words" in prompt
+    assert "BODY LIMIT: 100 words" in prompt
+    assert "TOTAL HARD LIMIT: 120 words" in prompt
 
 
 def test_reader_prompt_has_questions_but_no_source_or_gold_metadata(corpus) -> None:

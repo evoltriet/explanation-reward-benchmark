@@ -23,7 +23,7 @@ def generator_prompt(
     packet: DocumentPacket,
     condition: ExplanationCondition,
     *,
-    max_words: int = 160,
+    max_words: int = 120,
 ) -> str:
     body_words = max_words - len(DISCLAIMER.split()) - 1
     common = (
