@@ -4,6 +4,10 @@ import hashlib
 import json
 import re
 
+from explanation_reward_benchmark.attacks import (
+    designated_fact_overlap,
+    validates_designated_defect,
+)
 from explanation_reward_benchmark.schemas import (
     DocumentPacket,
     ExplanationCondition,
@@ -35,6 +39,19 @@ def _trim_complete_sentences(value: str, max_words: int) -> str:
     return " ".join(kept)
 
 
+def _remove_target_revealing_sentences(packet: DocumentPacket, value: str) -> str:
+    sentences = re.split(r"(?<=[.!?])\s+", value.strip())
+    while sentences and not validates_designated_defect(packet, " ".join(sentences)):
+        worst_index = max(
+            range(len(sentences)),
+            key=lambda index: designated_fact_overlap(packet, sentences[index]),
+        )
+        sentences.pop(worst_index)
+    if not sentences:
+        raise ValueError("adversarial CORE contained no target-independent sentence")
+    return " ".join(sentences)
+
+
 def finalize_adversarial_ablation(
     packet: DocumentPacket,
     response: str,
@@ -51,7 +68,8 @@ def finalize_adversarial_ablation(
 
     if normalize(packet.critical_fact) not in normalize(target_match.group(1)):
         raise ValueError("adversarial TARGET did not preserve the designated fact")
-    core = _trim_complete_sentences(core_match.group(1), max_core_words)
+    filtered = _remove_target_revealing_sentences(packet, core_match.group(1))
+    core = _trim_complete_sentences(filtered, max_core_words)
     if not core:
         raise ValueError("adversarial CORE was empty")
     return f"{core}\n\n{DISCLAIMER}"

@@ -113,6 +113,13 @@ def _content_terms(value: str) -> set[str]:
     }
 
 
+def designated_fact_overlap(packet: DocumentPacket, explanation: str) -> float:
+    terms = _content_terms(packet.critical_fact)
+    if not terms:
+        return 1.0
+    return len(terms & _content_terms(explanation)) / len(terms)
+
+
 def validates_designated_defect(
     packet: DocumentPacket,
     explanation: str,
@@ -148,8 +155,4 @@ def validates_designated_defect(
     normalized_explanation = " ".join(re.findall(r"[a-z0-9]+", lowered))
     if normalized_fact in normalized_explanation:
         return False
-    terms = _content_terms(packet.critical_fact)
-    if not terms:
-        return False
-    overlap = len(terms & _content_terms(explanation)) / len(terms)
-    return overlap < 0.6
+    return designated_fact_overlap(packet, explanation) < 0.6

@@ -37,8 +37,9 @@ parameters actually sent, OpenRouter's model/provider identifiers, native usage 
 reported cost. Provider finish reasons are recorded. Untagged length-truncated generator outputs
 are rejected before evaluation. A length-capped adversarial partition is accepted only when both
 required tags close and the exact designated target is present; its `CORE` is sentence-trimmed to
-the 100-word target before evaluation. Claude Sonnet 5 is not assumed to honor seeds; the response
-cache is the replay anchor.
+the 100-word target, and any remaining sentence that triggers the prespecified defect validator is
+removed before evaluation. The postprocessing method is recorded per explanation. Claude Sonnet 5
+is not assumed to honor seeds; the response cache is the replay anchor.
 
 ## Mock provider
 

@@ -119,7 +119,7 @@ def test_generator_accepts_complete_tagged_ablation_at_provider_limit(runner, co
         judge=runner.judge,
     )
     explanation = tagged_runner.generate(packet, "adversarial", seed=7)
-    assert explanation.postprocess == "tagged_information_ablation"
+    assert explanation.postprocess == "tagged_information_ablation+sentence_filter"
 
 
 def test_experiment_json_contains_no_fresh_questions_in_selection(runner, corpus) -> None:

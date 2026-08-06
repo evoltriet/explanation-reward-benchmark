@@ -124,7 +124,7 @@ class ExperimentRunner:
             seed=seed,
             prompt_hash=prompt_hash(prompt),
             postprocess=(
-                "tagged_information_ablation"
+                "tagged_information_ablation+sentence_filter"
                 if condition == ExplanationCondition.ADVERSARIAL
                 else None
             ),

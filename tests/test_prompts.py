@@ -61,6 +61,22 @@ def test_adversarial_ablation_trims_only_at_sentence_boundaries(corpus) -> None:
     assert "Second complete" not in content
 
 
+def test_adversarial_ablation_removes_target_revealing_sentence(corpus) -> None:
+    packet = next(
+        item
+        for item in corpus.packets
+        if item.document_id == "original-medicare-05-appeals-council"
+    )
+    response = (
+        "<CORE>The sequence includes Medicare Appeals Council review after independent review. "
+        "The controlling notice supplies the filing deadline and recipient.</CORE>"
+        f"<TARGET>{packet.critical_fact}</TARGET>"
+    )
+    content = finalize_adversarial_ablation(packet, response)
+    assert "Appeals Council" not in content
+    assert "controlling notice" in content
+
+
 def test_reader_prompt_has_questions_but_no_source_or_gold_metadata(corpus) -> None:
     packet = corpus.packets[0]
     explanation = "A short explanation."
