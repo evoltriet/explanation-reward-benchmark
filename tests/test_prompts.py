@@ -21,6 +21,8 @@ def test_generator_prompt_never_contains_questions_or_answers(corpus) -> None:
             continue
     assert '"gold_answer"' not in prompt
     assert '"task_id"' not in prompt
+    assert "BODY TARGET: at most 100 words" in prompt
+    assert "ABSOLUTE HARD LIMIT: 155 words" in prompt
 
 
 def test_adversarial_prompt_suppresses_implications(corpus) -> None:

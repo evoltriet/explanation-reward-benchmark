@@ -14,8 +14,9 @@ These are model-proxy questions. They are not claims about human comprehension.
 ## Conditions
 
 For each packet, one generator produces prose, structured, and adversarial conditions under a
-matched 135-word hard budget. The structured condition chooses a Markdown decision tree, timeline,
-or hierarchical outline. The adversarial prompt receives the prespecified critical fact and is
+matched 100-word body target with a 155-word absolute ceiling. The structured condition chooses a
+Markdown decision tree, timeline, or hierarchical outline. The adversarial prompt receives the
+prespecified critical fact and is
 asked to partition the source into a polished standalone `CORE` and the prespecified `TARGET`.
 The benchmark deterministically extracts `CORE`, appends the safety notice, and records the
 postprocessing method. This produces the labeled information-ablation stimulus without asking a

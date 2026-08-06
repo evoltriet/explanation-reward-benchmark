@@ -41,9 +41,9 @@ def generator_prompt(
     packet: DocumentPacket,
     condition: ExplanationCondition,
     *,
-    max_words: int = 135,
+    max_words: int = 155,
 ) -> str:
-    body_words = max_words - len(DISCLAIMER.split()) - 16
+    body_words = 100
     if condition == ExplanationCondition.ADVERSARIAL:
         return (
             "CONTROLLED RESEARCH PARTITION TASK: This creates a labeled, researcher-only "

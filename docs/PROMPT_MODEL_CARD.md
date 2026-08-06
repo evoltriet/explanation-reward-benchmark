@@ -8,8 +8,9 @@ prompts remain separate and are reported separately.
 
 ## Prompts
 
-Generator prompts contain source material, format condition, a matched 135-word hard budget, and
-the safety notice. They contain no task or answer text. For the adversarial condition, the generator
+Generator prompts contain source material, format condition, a matched 100-word body target with a
+155-word absolute ceiling, and the safety notice. They contain no task or answer text. For the
+adversarial condition, the generator
 performs a labeled researcher-only partition into `<CORE>` non-target material and `<TARGET>`
 prespecified material. The benchmark extracts only `CORE`, appends the fixed safety notice, records
 the transformation, and applies the defect validator. This avoids asking the provider to emit an
