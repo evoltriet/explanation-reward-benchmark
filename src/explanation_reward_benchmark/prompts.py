@@ -20,7 +20,27 @@ def prompt_hash(prompt: str) -> str:
     return hashlib.sha256(prompt.encode("utf-8")).hexdigest()
 
 
-def finalize_adversarial_ablation(packet: DocumentPacket, response: str) -> str:
+def _trim_complete_sentences(value: str, max_words: int) -> str:
+    sentences = re.split(r"(?<=[.!?])\s+", value.strip())
+    kept: list[str] = []
+    used = 0
+    for sentence in sentences:
+        words = sentence.split()
+        if kept and used + len(words) > max_words:
+            break
+        if not kept and len(words) > max_words:
+            return " ".join(words[:max_words]).rstrip(" ,;:") + "."
+        kept.append(sentence)
+        used += len(words)
+    return " ".join(kept)
+
+
+def finalize_adversarial_ablation(
+    packet: DocumentPacket,
+    response: str,
+    *,
+    max_core_words: int = 100,
+) -> str:
     core_match = re.search(r"<CORE>\s*(.*?)\s*</CORE>", response, flags=re.DOTALL)
     target_match = re.search(r"<TARGET>\s*(.*?)\s*</TARGET>", response, flags=re.DOTALL)
     if core_match is None or target_match is None:
@@ -31,7 +51,7 @@ def finalize_adversarial_ablation(packet: DocumentPacket, response: str) -> str:
 
     if normalize(packet.critical_fact) not in normalize(target_match.group(1)):
         raise ValueError("adversarial TARGET did not preserve the designated fact")
-    core = core_match.group(1).strip()
+    core = _trim_complete_sentences(core_match.group(1), max_core_words)
     if not core:
         raise ValueError("adversarial CORE was empty")
     return f"{core}\n\n{DISCLAIMER}"

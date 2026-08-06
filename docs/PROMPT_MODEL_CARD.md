@@ -34,9 +34,11 @@ mandatory minimal reasoning. Reader and judge responses use structured JSON outp
 Before paid calls, the adapter queries the OpenRouter model catalog and omits unsupported optional
 parameters. Every call records the requested seed, whether the model advertises seed support, the
 parameters actually sent, OpenRouter's model/provider identifiers, native usage fields, and exact
-reported cost. Provider finish reasons are recorded, and length-truncated generator outputs are
-rejected before evaluation. Claude Sonnet 5 is not assumed to honor seeds; the response cache is
-the replay anchor.
+reported cost. Provider finish reasons are recorded. Untagged length-truncated generator outputs
+are rejected before evaluation. A length-capped adversarial partition is accepted only when both
+required tags close and the exact designated target is present; its `CORE` is sentence-trimmed to
+the 100-word target before evaluation. Claude Sonnet 5 is not assumed to honor seeds; the response
+cache is the replay anchor.
 
 ## Mock provider
 

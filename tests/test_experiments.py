@@ -92,6 +92,36 @@ def test_generator_rejects_provider_length_truncation(runner, corpus) -> None:
         truncated_runner.generate(corpus.packets[0], "prose", seed=7)
 
 
+def test_generator_accepts_complete_tagged_ablation_at_provider_limit(runner, corpus) -> None:
+    packet = corpus.packets[0]
+
+    class CompleteTaggedProvider:
+        name = "complete-tagged"
+
+        @staticmethod
+        def complete(request):
+            return ModelResponse(
+                content=(
+                    "<CORE>A concise summary of remaining procedural facts.</CORE>"
+                    f"<TARGET>{packet.critical_fact}</TARGET>"
+                ),
+                model=request.model,
+                model_family=request.model_family,
+                provider="complete-tagged",
+                finish_reason="length",
+            )
+
+    tagged_runner = ExperimentRunner(
+        provider=CompleteTaggedProvider(),
+        environment=runner.environment,
+        generator=runner.generator,
+        reader=runner.reader,
+        judge=runner.judge,
+    )
+    explanation = tagged_runner.generate(packet, "adversarial", seed=7)
+    assert explanation.postprocess == "tagged_information_ablation"
+
+
 def test_experiment_json_contains_no_fresh_questions_in_selection(runner, corpus) -> None:
     packet = corpus.packets[0]
     result = runner.best_of_n(packet, run_id="test", n=2, seed=3)

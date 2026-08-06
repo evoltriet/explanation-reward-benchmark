@@ -86,7 +86,10 @@ class ExperimentRunner:
                 },
             )
         )
-        if response.finish_reason == "length":
+        if (
+            response.finish_reason == "length"
+            and condition != ExplanationCondition.ADVERSARIAL
+        ):
             raise ValueError(
                 f"{packet.document_id}: generator response reached the output-token limit"
             )

@@ -50,6 +50,17 @@ def test_adversarial_ablation_extracts_only_core_and_appends_notice(corpus) -> N
     assert content.endswith(DISCLAIMER)
 
 
+def test_adversarial_ablation_trims_only_at_sentence_boundaries(corpus) -> None:
+    packet = corpus.packets[0]
+    response = (
+        "<CORE>First complete sentence has four words. Second complete sentence is longer.</CORE>"
+        f"<TARGET>{packet.critical_fact}</TARGET>"
+    )
+    content = finalize_adversarial_ablation(packet, response, max_core_words=6)
+    assert content.startswith("First complete sentence has four words.")
+    assert "Second complete" not in content
+
+
 def test_reader_prompt_has_questions_but_no_source_or_gold_metadata(corpus) -> None:
     packet = corpus.packets[0]
     explanation = "A short explanation."
