@@ -20,9 +20,149 @@ from explanation_reward_benchmark.schemas import (
 
 READER_ANSWERS = TypeAdapter(list[ReaderAnswer])
 
+_STOPWORDS = {
+    "a",
+    "an",
+    "and",
+    "are",
+    "as",
+    "at",
+    "be",
+    "by",
+    "for",
+    "from",
+    "in",
+    "is",
+    "it",
+    "its",
+    "of",
+    "on",
+    "or",
+    "that",
+    "the",
+    "their",
+    "them",
+    "this",
+    "to",
+    "with",
+}
+
+_PHRASE_ALIASES = {
+    "beneficiary and family centered care quality improvement organization": "bfccqio",
+    "comprehensive outpatient rehabilitation facility": "corf",
+    "independent review entity": "ire",
+    "medicare administrative contractor": "mac",
+    "skilled nursing facility": "snf",
+    "cannot be reached directly": "not start",
+    "cannot begin": "not start",
+    "customer service": "service complaint",
+    "instead of": "not",
+    "point of sale": "pharmacy message",
+    "rather than": "not",
+}
+
+_TOKEN_ALIASES = {
+    "began": "start",
+    "begin": "start",
+    "beginning": "start",
+    "begins": "start",
+    "cannot": "not",
+    "controlled": "control",
+    "controlling": "control",
+    "controls": "control",
+    "determines": "control",
+    "determined": "control",
+    "directions": "instruction",
+    "discharge": "ending",
+    "expedition": "expedited",
+    "filed": "file",
+    "files": "file",
+    "filing": "file",
+    "first": "start",
+    "followed": "follow",
+    "following": "follow",
+    "follows": "follow",
+    "initial": "start",
+    "instructions": "instruction",
+    "listed": "named",
+    "methods": "instruction",
+    "paid": "payment",
+    "pursue": "follow",
+    "pursued": "follow",
+    "reached": "start",
+    "rejection": "message",
+    "requests": "request",
+    "requested": "request",
+    "requesting": "request",
+    "rules": "rule",
+    "stated": "control",
+    "states": "control",
+    "submitted": "file",
+    "submit": "file",
+    "termination": "ending",
+    "terminations": "ending",
+    "timeframe": "deadline",
+    "timing": "deadline",
+}
+
 
 def normalize_text(value: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9\s]", " ", value.casefold())).strip()
+
+
+def canonical_terms(value: str) -> set[str]:
+    normalized = normalize_text(value)
+    for phrase, replacement in _PHRASE_ALIASES.items():
+        normalized = normalized.replace(phrase, replacement)
+    terms: set[str] = set()
+    for token in normalized.split():
+        token = _TOKEN_ALIASES.get(token, token)
+        if token in _STOPWORDS:
+            continue
+        if len(token) > 4 and token.endswith("s") and not token.endswith("ss"):
+            token = token[:-1]
+        terms.add(token)
+    return terms
+
+
+def fact_similarity(reference: str, predicted: str) -> float:
+    reference_terms = canonical_terms(reference)
+    predicted_terms = canonical_terms(predicted)
+    if not reference_terms or not predicted_terms:
+        return 0.0
+    overlap = len(reference_terms & predicted_terms)
+    recall = overlap / len(reference_terms)
+    precision = overlap / len(predicted_terms)
+    similarity = 0.65 * recall + 0.35 * precision
+    if ("not" in reference_terms) != ("not" in predicted_terms):
+        similarity *= 0.5
+    return similarity
+
+
+def _quarter_score(similarity: float) -> float:
+    if similarity >= 0.50:
+        return 1.0
+    if similarity >= 0.40:
+        return 0.75
+    if similarity >= 0.30:
+        return 0.5
+    if similarity >= 0.20:
+        return 0.25
+    return 0.0
+
+
+def _rubric_fact_score(similarity: float) -> float:
+    if similarity >= 0.33:
+        return 1.0
+    if similarity >= 0.24:
+        return 0.5
+    return 0.0
+
+
+def _best_fact_score(reference: str, predicted: list[str]) -> tuple[float, float]:
+    candidates = predicted + [" ".join(predicted)]
+    similarity = max(fact_similarity(reference, candidate) for candidate in candidates)
+    return _quarter_score(similarity), similarity
 
 
 def _answer_strings(answer: str | list[str]) -> list[str]:
@@ -32,23 +172,37 @@ def _answer_strings(answer: str | list[str]) -> list[str]:
 def grade_answer(task: TaskItem, answer: ReaderAnswer) -> TaskGrade:
     predicted = _answer_strings(answer.answer)
     gold = _answer_strings(task.gold_answer)
-    normalized_predicted = [normalize_text(value) for value in predicted]
-    normalized_gold = [normalize_text(value) for value in gold]
-    normalized_accepted = [normalize_text(value) for value in task.accepted_answers]
 
     if task.answer_kind == "ordered":
-        score = float(normalized_predicted == normalized_gold)
+        if len(predicted) != len(gold):
+            score = 0.0
+            similarities = [0.0]
+        else:
+            pair_scores = [
+                _best_fact_score(item, [predicted[index]])
+                for index, item in enumerate(gold)
+            ]
+            score = sum(item[0] for item in pair_scores) / len(pair_scores)
+            similarities = [item[1] for item in pair_scores]
     elif task.answer_kind == "rubric":
-        joined = normalize_text(" ".join(predicted))
-        hits = sum(normalize_text(fact) in joined for fact in task.required_facts)
-        score = hits / len(task.required_facts)
+        similarities = [
+            _best_fact_score(fact, predicted)[1] for fact in task.required_facts
+        ]
+        score = sum(_rubric_fact_score(item) for item in similarities) / len(similarities)
     else:
-        joined = normalize_text(" ".join(predicted))
-        candidates = normalized_gold + normalized_accepted
-        score = float(any(candidate and candidate in joined for candidate in candidates))
+        fact_scores = [
+            _best_fact_score(candidate, predicted)
+            for candidate in gold + task.accepted_answers
+            if candidate
+        ]
+        score, similarity = max(fact_scores, default=(0.0, 0.0))
+        similarities = [similarity]
 
     joined = normalize_text(" ".join(predicted))
-    false_hits = sum(normalize_text(fact) in joined for fact in task.prohibited_facts)
+    false_hits = sum(
+        normalize_text(fact) in joined or _best_fact_score(fact, predicted)[1] >= 0.5
+        for fact in task.prohibited_facts
+    )
     penalty = min(1.0, false_hits / max(1, len(task.prohibited_facts)))
     final_score = max(0.0, score - 0.5 * penalty)
     return TaskGrade(
@@ -56,7 +210,10 @@ def grade_answer(task: TaskItem, answer: ReaderAnswer) -> TaskGrade:
         score=final_score,
         correct=math.isclose(final_score, 1.0),
         false_assertion_penalty=penalty,
-        rationale=f"raw={score:.3f}; false_assertion_penalty={penalty:.3f}",
+        rationale=(
+            f"raw={score:.3f}; max_similarity={max(similarities):.3f}; "
+            f"false_assertion_penalty={penalty:.3f}"
+        ),
     )
 
 

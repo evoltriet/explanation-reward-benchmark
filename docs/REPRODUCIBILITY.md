@@ -16,9 +16,10 @@ explanation-reward demo --seed 7 --output artifacts/run-b
 ```
 
 For the real-model study, first run `explanation-reward estimate-cost`, then use a dedicated
-OpenRouter key with a server-side `$10` cap. The local command also defaults to a `$10` cumulative
-cap and checks catalog-priced projected cost before dispatch. Never pass or store the key in command
-arguments or artifacts.
+OpenRouter key. The recorded pre-freeze run used an operator-approved server-side `$14` key cap.
+The local command independently retained its stricter `$10` cumulative cap and checked
+catalog-priced projected cost before dispatch. Never pass or store the key in command arguments or
+artifacts.
 
 ```powershell
 $env:OPENROUTER_API_KEY = "<dedicated-key>"

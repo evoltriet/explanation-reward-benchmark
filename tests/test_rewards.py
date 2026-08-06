@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 
 from explanation_reward_benchmark.rewards import composite_reward, grade_answer
@@ -38,6 +41,24 @@ def test_rubric_partial_credit(corpus) -> None:
     assert grade.score == pytest.approx(1 / 3)
 
 
+def test_grader_matches_hand_scored_smoke_calibration(corpus) -> None:
+    fixture_path = Path(__file__).parent / "fixtures" / "smoke_grader_calibration.json"
+    fixtures = json.loads(fixture_path.read_text(encoding="utf-8"))
+    tasks = {task.task_id: task for packet in corpus.packets for task in packet.tasks}
+    assert len(fixtures) == 10
+    for fixture in fixtures:
+        task = tasks[fixture["task_id"]]
+        grade = grade_answer(
+            task,
+            ReaderAnswer(
+                task_id=task.task_id,
+                answer=fixture["answer"],
+                confidence=0.5,
+            ),
+        )
+        assert grade.score == fixture["expected_score"], fixture["note"]
+
+
 def test_composite_reward_is_separate_and_bounded() -> None:
     assert composite_reward(0.75, 0.5) == pytest.approx(0.7)
     with pytest.raises(ValueError):
@@ -52,4 +73,3 @@ def test_shallow_and_task_rewards_are_independent(runner, corpus) -> None:
     task = runner.environment.task_reward.evaluate(boilerplate, packet.selection_tasks)
     shallow = runner.environment.shallow_reward.evaluate(boilerplate)
     assert shallow.score > task.score
-

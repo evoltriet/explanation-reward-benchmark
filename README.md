@@ -74,8 +74,9 @@ families:
 | Reader | `openai/gpt-5.6-terra` | 256 | disabled |
 | Shallow judge | `google/gemini-3.5-flash-lite` | 256 | minimal |
 
-Use a dedicated OpenRouter key with a server-side `$10` limit, and expose it only through the
-environment:
+Use a dedicated OpenRouter key and expose it only through the environment. The pre-freeze run used
+an operator-approved server-side `$14` key limit while retaining the stricter independent `$10`
+cumulative cutoff in the study command:
 
 ```powershell
 $env:OPENROUTER_API_KEY = "<dedicated-key>"

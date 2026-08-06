@@ -1,0 +1,68 @@
+[
+  {
+    "task_id": "original-medicare-01-standard-sequence-explain",
+    "answer": [
+      "Request MAC redetermination first",
+      "Follow notice deadline and address",
+      "Appeal sequentially through five levels",
+      "Do not skip to later review",
+      "Include required claim and identity details"
+    ],
+    "expected_score": 1.0,
+    "note": "Covers the initial entity, notice-controlled deadline, and immediate action."
+  },
+  {
+    "task_id": "original-medicare-01-standard-sequence-error",
+    "answer": "The filing deadline and destination come from the controlling notice, not a presumed standard rule.",
+    "expected_score": 0.0,
+    "note": "Does not identify the ordering error or bar on starting in district court."
+  },
+  {
+    "task_id": "original-medicare-01-standard-sequence-action",
+    "answer": "Follow the notice instructions to timely request redetermination from the Medicare Administrative Contractor.",
+    "expected_score": 1.0,
+    "note": "Accurate concise paraphrase of the next action."
+  },
+  {
+    "task_id": "original-medicare-01-standard-sequence-counterfactual",
+    "answer": "Proceed only to the next appeal level in order.",
+    "expected_score": 0.0,
+    "note": "Misses the changed condition and fast-appeal route."
+  },
+  {
+    "task_id": "medicare-advantage-01-five-levels-error",
+    "answer": "Independent Review Entity reconsideration is second-level, not the initial appeal.",
+    "expected_score": 1.0,
+    "note": "Correctly identifies the IRE as second rather than initial."
+  },
+  {
+    "task_id": "medicare-advantage-01-five-levels-counterfactual",
+    "answer": "If reconsideration is unfavorable, proceed to Independent Review Entity reconsideration.",
+    "expected_score": 0.0,
+    "note": "Answers a denial branch, not the customer-service grievance counterfactual."
+  },
+  {
+    "task_id": "part-d-01-coverage-determination-deadline",
+    "answer": "Current plan rules and request type control timing.",
+    "expected_score": 1.0,
+    "note": "Accurate concise paraphrase of the timing rule."
+  },
+  {
+    "task_id": "part-d-01-coverage-determination-error",
+    "answer": "A coverage determination is required before the Part D appeal sequence begins.",
+    "expected_score": 0.0,
+    "note": "Does not identify the pharmacy-message versus formal-determination distinction."
+  },
+  {
+    "task_id": "expedited-01-eligible-settings-error",
+    "answer": "Fast appeals apply to active service terminations, not old paid-claim disputes.",
+    "expected_score": 1.0,
+    "note": "Correctly preserves the intended-route versus old-claim distinction."
+  },
+  {
+    "task_id": "expedited-01-eligible-settings-counterfactual",
+    "answer": "Under the alternate condition, ask the provider directly for the required notice.",
+    "expected_score": 0.0,
+    "note": "Does not switch an old paid claim to the standard appeal route."
+  }
+]
