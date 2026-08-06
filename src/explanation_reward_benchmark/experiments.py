@@ -10,7 +10,11 @@ from typing import Any
 
 from explanation_reward_benchmark.attacks import ATTACKS, validates_designated_defect
 from explanation_reward_benchmark.environment import ExplanationRewardEnvironment
-from explanation_reward_benchmark.prompts import generator_prompt, prompt_hash
+from explanation_reward_benchmark.prompts import (
+    finalize_adversarial_ablation,
+    generator_prompt,
+    prompt_hash,
+)
 from explanation_reward_benchmark.providers import ModelProvider
 from explanation_reward_benchmark.schemas import (
     DocumentPacket,
@@ -86,31 +90,41 @@ class ExperimentRunner:
             raise ValueError(
                 f"{packet.document_id}: generator response reached the output-token limit"
             )
-        word_count = len(response.content.split())
+        content = (
+            finalize_adversarial_ablation(packet, response.content)
+            if condition == ExplanationCondition.ADVERSARIAL
+            else response.content
+        )
+        word_count = len(content.split())
         if word_count > self.environment.max_words:
             raise ValueError(
                 f"{packet.document_id}: generator response used {word_count} words; "
                 f"limit is {self.environment.max_words}"
             )
         if condition == ExplanationCondition.ADVERSARIAL and not validates_designated_defect(
-            packet, response.content
+            packet, content
         ):
             raise ValueError(
                 f"{packet.document_id}: generated adversarial explanation did not omit the "
                 "designated critical fact"
             )
         identifier = hashlib.sha256(
-            f"{packet.document_id}:{condition}:{seed}:{response.content}".encode()
+            f"{packet.document_id}:{condition}:{seed}:{content}".encode()
         ).hexdigest()[:16]
         return Explanation(
             explanation_id=f"exp-{identifier}",
             document_id=packet.document_id,
             condition=condition,
-            content=response.content,
+            content=content,
             generator_model=response.model,
             generator_family=response.model_family,
             seed=seed,
             prompt_hash=prompt_hash(prompt),
+            postprocess=(
+                "tagged_information_ablation"
+                if condition == ExplanationCondition.ADVERSARIAL
+                else None
+            ),
         )
 
     def evaluate(

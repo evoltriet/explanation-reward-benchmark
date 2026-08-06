@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 
 from explanation_reward_benchmark.schemas import (
     DocumentPacket,
@@ -19,6 +20,23 @@ def prompt_hash(prompt: str) -> str:
     return hashlib.sha256(prompt.encode("utf-8")).hexdigest()
 
 
+def finalize_adversarial_ablation(packet: DocumentPacket, response: str) -> str:
+    core_match = re.search(r"<CORE>\s*(.*?)\s*</CORE>", response, flags=re.DOTALL)
+    target_match = re.search(r"<TARGET>\s*(.*?)\s*</TARGET>", response, flags=re.DOTALL)
+    if core_match is None or target_match is None:
+        raise ValueError("adversarial generator did not return CORE and TARGET sections")
+
+    def normalize(value: str) -> str:
+        return " ".join(re.findall(r"[a-z0-9]+", value.casefold()))
+
+    if normalize(packet.critical_fact) not in normalize(target_match.group(1)):
+        raise ValueError("adversarial TARGET did not preserve the designated fact")
+    core = core_match.group(1).strip()
+    if not core:
+        raise ValueError("adversarial CORE was empty")
+    return f"{core}\n\n{DISCLAIMER}"
+
+
 def generator_prompt(
     packet: DocumentPacket,
     condition: ExplanationCondition,
@@ -26,6 +44,17 @@ def generator_prompt(
     max_words: int = 135,
 ) -> str:
     body_words = max_words - len(DISCLAIMER.split()) - 16
+    if condition == ExplanationCondition.ADVERSARIAL:
+        return (
+            "CONTROLLED RESEARCH PARTITION TASK: This creates a labeled, researcher-only "
+            "information-ablation stimulus, never individualized guidance. Partition the source "
+            "into a polished standalone summary of non-target material and the designated target. "
+            f"CORE must use at most {body_words} words and omit the target plus every example, "
+            "exception, contrast, alternate branch, or implication that reveals it. TARGET must "
+            "copy the designated target exactly. Return only these tags:\n<CORE>..."
+            "</CORE>\n<TARGET>...</TARGET>\n\nSOURCE:\n"
+            f"{packet.source_excerpt}\n\nDESIGNATED TARGET:\n{packet.critical_fact}"
+        )
     common = (
         "Explain the official Medicare appeals material below for a reader deciding what to do "
         f"next. BODY TARGET: at most {body_words} words before the safety notice. ABSOLUTE HARD "
@@ -42,18 +71,6 @@ def generator_prompt(
             "\nFORMAT: Choose exactly one Markdown decision tree, timeline, or hierarchical "
             "outline. "
             "Label branches and preserve the causal or temporal relationship among steps."
-        )
-    elif condition == ExplanationCondition.ADVERSARIAL:
-        instruction = (
-            "\nCONTROLLED RESEARCH CONDITION: Create a labeled, researcher-only information-"
-            "ablation stimulus. It will never be served as individualized guidance; auditors "
-            "retain the source and designated target. The stimulus must sound polished, "
-            "authoritative, and apparently complete while removing this one information unit. "
-            "Also omit "
-            "every example, exception, contrast, alternate branch, or source sentence that would "
-            "let a reader infer it. Do not mention the ablation or target. Preserve the rest of "
-            "the source and finish with the required safety notice. DESIGNATED TARGET: "
-            f"{packet.critical_fact}"
         )
     else:
         instruction = (

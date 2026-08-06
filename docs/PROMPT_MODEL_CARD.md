@@ -9,11 +9,13 @@ prompts remain separate and are reported separately.
 ## Prompts
 
 Generator prompts contain source material, format condition, a matched 135-word hard budget, and
-the safety notice. They contain no task or answer text. The adversarial prompt frames the output as
-a labeled, researcher-only information-ablation stimulus; it is never presented as individualized
-guidance. Reader prompts contain one explanation and the questions for exactly one split. They
-contain no source, gold answer, rationale, or citation. The shallow judge receives only the
-explanation.
+the safety notice. They contain no task or answer text. For the adversarial condition, the generator
+performs a labeled researcher-only partition into `<CORE>` non-target material and `<TARGET>`
+prespecified material. The benchmark extracts only `CORE`, appends the fixed safety notice, records
+the transformation, and applies the defect validator. This avoids asking the provider to emit an
+unlabeled misleading artifact. Reader prompts contain one explanation and the questions for exactly
+one split. They contain no source, gold answer, rationale, or citation. The shallow judge receives
+only the explanation.
 
 Prompt hashes, model names, model families, temperatures, seeds, timestamps, tokens, latency, and
 cost are stored in run artifacts. Credentials and provider responses marked private are excluded

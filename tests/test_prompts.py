@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from explanation_reward_benchmark.prompts import (
+    DISCLAIMER,
+    finalize_adversarial_ablation,
     generator_prompt,
     reader_prompt,
     shallow_judge_prompt,
@@ -27,8 +29,21 @@ def test_adversarial_prompt_suppresses_implications(corpus) -> None:
     assert packet.critical_fact in prompt
     assert "every example, exception, contrast, alternate branch" in prompt
     assert "researcher-only information-ablation stimulus" in prompt
-    assert "BODY TARGET: at most 100 words" in prompt
-    assert "ABSOLUTE HARD LIMIT: 135 words" in prompt
+    assert "CORE must use at most 100 words" in prompt
+    assert "<CORE>" in prompt
+    assert "<TARGET>" in prompt
+
+
+def test_adversarial_ablation_extracts_only_core_and_appends_notice(corpus) -> None:
+    packet = corpus.packets[0]
+    response = (
+        "<CORE>A polished summary of the remaining appeal process.</CORE>\n"
+        f"<TARGET>{packet.critical_fact}</TARGET>"
+    )
+    content = finalize_adversarial_ablation(packet, response)
+    assert "polished summary" in content
+    assert packet.critical_fact not in content
+    assert content.endswith(DISCLAIMER)
 
 
 def test_reader_prompt_has_questions_but_no_source_or_gold_metadata(corpus) -> None:

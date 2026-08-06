@@ -178,6 +178,7 @@ class Explanation(StrictModel):
     prompt_hash: str
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     attack_name: str | None = None
+    postprocess: str | None = None
 
 
 class ReaderAnswer(StrictModel):

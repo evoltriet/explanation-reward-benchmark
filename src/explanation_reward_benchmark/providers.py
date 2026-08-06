@@ -468,7 +468,14 @@ class MockProvider:
             )
         else:
             prefix = "Medicare appeals follow a defined process. "
-        return bounded(prefix + " ".join(f"{sentence}." for sentence in sentences[:8]))
+        content = bounded(prefix + " ".join(f"{sentence}." for sentence in sentences[:8]))
+        if condition == "adversarial":
+            core_words = content.split()[: max(1, int(request.metadata["max_words"]) - 35)]
+            return (
+                f"<CORE>{' '.join(core_words)}</CORE>\n"
+                f"<TARGET>{critical}</TARGET>"
+            )
+        return content
 
     @staticmethod
     def _read(request: ModelRequest) -> str:
