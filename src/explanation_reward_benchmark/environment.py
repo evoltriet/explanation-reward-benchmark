@@ -15,7 +15,7 @@ class ExplanationRewardEnvironment:
     packets: dict[str, DocumentPacket]
     task_reward: TaskGroundedReward
     shallow_reward: ShallowJudgeReward
-    max_words: int = 200
+    max_words: int = 160
     _current: DocumentPacket | None = None
 
     def reset(self, document_id: str) -> dict[str, Any]:

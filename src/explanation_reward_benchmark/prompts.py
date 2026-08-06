@@ -23,14 +23,16 @@ def generator_prompt(
     packet: DocumentPacket,
     condition: ExplanationCondition,
     *,
-    max_words: int = 200,
+    max_words: int = 160,
 ) -> str:
+    body_words = max_words - len(DISCLAIMER.split()) - 1
     common = (
         "Explain the official Medicare appeals material below for a reader deciding what to do "
-        f"next. HARD LIMIT: {max_words} total words, including the safety notice. Complete the "
-        "explanation and safety notice within that limit; prioritize decision-critical facts. Use "
-        "only the supplied source. Preserve deadlines, responsible organizations, prerequisites, "
-        "and uncertainty. End with the supplied safety notice exactly.\n\nSOURCE:\n"
+        f"next. BODY LIMIT: {body_words} words before the safety notice. TOTAL HARD LIMIT: "
+        f"{max_words} words including the 19-word safety notice. Complete both parts within that "
+        "limit; prioritize decision-critical facts. Use only the supplied source. Preserve "
+        "deadlines, responsible organizations, prerequisites, and uncertainty. End with the "
+        "supplied safety notice exactly.\n\nSOURCE:\n"
         f"{packet.source_excerpt}\n\nSAFETY NOTICE:\n{DISCLAIMER}\n"
     )
     if condition == ExplanationCondition.PROSE:

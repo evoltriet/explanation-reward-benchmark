@@ -8,7 +8,7 @@ prompts remain separate and are reported separately.
 
 ## Prompts
 
-Generator prompts contain source material, format condition, a matched 200-word hard budget, and
+Generator prompts contain source material, format condition, a matched 160-word hard budget, and
 the safety notice. They contain no task or answer text. The adversarial prompt frames the output as
 a labeled, researcher-only information-ablation stimulus; it is never presented as individualized
 guidance. Reader prompts contain one explanation and the questions for exactly one split. They

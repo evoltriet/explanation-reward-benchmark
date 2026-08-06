@@ -73,6 +73,7 @@ class ExperimentRunner:
                 metadata={
                     "source_excerpt": packet.source_excerpt,
                     "condition": condition.value,
+                    "max_words": self.environment.max_words,
                     "critical_fact": (
                         packet.critical_fact
                         if condition == ExplanationCondition.ADVERSARIAL

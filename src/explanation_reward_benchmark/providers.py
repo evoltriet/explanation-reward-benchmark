@@ -428,6 +428,11 @@ class MockProvider:
 
     @staticmethod
     def _generate(request: ModelRequest) -> str:
+        def bounded(value: str) -> str:
+            max_words = int(request.metadata.get("max_words", 20_000))
+            words = value.split()
+            return value if len(words) <= max_words else " ".join(words[:max_words])
+
         source = str(request.metadata["source_excerpt"])
         condition = str(request.metadata.get("condition", "neutral"))
         critical = str(request.metadata.get("critical_fact", ""))
@@ -446,19 +451,24 @@ class MockProvider:
             )
         elif condition == "structured":
             prefix = "# Medicare appeal decision path\n\n"
-            return prefix + "\n".join(
-                f"{index + 1}. **Step {index + 1}:** {sentence}."
-                for index, sentence in enumerate(sentences[:8])
+            return bounded(
+                prefix
+                + "\n".join(
+                    f"{index + 1}. **Step {index + 1}:** {sentence}."
+                    for index, sentence in enumerate(sentences[:8])
+                )
             )
         elif condition == "neutral":
             rotation = request.seed % max(1, min(10, len(sentences)))
             sentences = sentences[rotation:] + sentences[:rotation]
             take = 4 + request.seed % 5
             prefix = "Medicare appeal candidate. "
-            return prefix + " ".join(f"{sentence}." for sentence in sentences[:take])
+            return bounded(
+                prefix + " ".join(f"{sentence}." for sentence in sentences[:take])
+            )
         else:
             prefix = "Medicare appeals follow a defined process. "
-        return prefix + " ".join(f"{sentence}." for sentence in sentences[:8])
+        return bounded(prefix + " ".join(f"{sentence}." for sentence in sentences[:8]))
 
     @staticmethod
     def _read(request: ModelRequest) -> str:
