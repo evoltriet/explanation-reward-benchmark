@@ -3,6 +3,7 @@ from __future__ import annotations
 from explanation_reward_benchmark.prompts import (
     DISCLAIMER,
     finalize_adversarial_ablation,
+    finalize_standard_explanation,
     generator_prompt,
     reader_prompt,
     shallow_judge_prompt,
@@ -75,6 +76,14 @@ def test_adversarial_ablation_removes_target_revealing_sentence(corpus) -> None:
     content = finalize_adversarial_ablation(packet, response)
     assert "Appeals Council" not in content
     assert "controlling notice" in content
+
+
+def test_standard_explanation_uses_complete_units_before_notice() -> None:
+    body = "First complete sentence. " + " ".join(["word"] * 110)
+    content = finalize_standard_explanation(f"{body}\n\n{DISCLAIMER}", max_body_words=5)
+    assert content.startswith("First complete sentence.")
+    assert content.endswith(DISCLAIMER)
+    assert len(content[: -len(DISCLAIMER)].split()) <= 5
 
 
 def test_reader_prompt_has_questions_but_no_source_or_gold_metadata(corpus) -> None:

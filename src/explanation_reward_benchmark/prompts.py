@@ -18,6 +18,7 @@ DISCLAIMER = (
     "This is a synthetic educational benchmark scenario, not individualized medical, benefits, "
     "or legal advice. The applicable official notice controls."
 )
+GENERATOR_BODY_WORDS = 100
 
 
 def prompt_hash(prompt: str) -> str:
@@ -37,6 +38,40 @@ def _trim_complete_sentences(value: str, max_words: int) -> str:
         kept.append(sentence)
         used += len(words)
     return " ".join(kept)
+
+
+def finalize_standard_explanation(
+    response: str,
+    *,
+    max_body_words: int = GENERATOR_BODY_WORDS,
+) -> str:
+    stripped = response.strip()
+    if not stripped.endswith(DISCLAIMER):
+        raise ValueError("generator response did not end with the exact safety notice")
+    body = stripped[: -len(DISCLAIMER)].strip()
+    if not body:
+        raise ValueError("generator response body was empty")
+    if len(body.split()) <= max_body_words:
+        bounded = body
+    elif any(
+        line.lstrip().startswith(("#", "-", "*", "+", "1.", "2.", "3."))
+        for line in body.splitlines()
+    ):
+        kept: list[str] = []
+        used = 0
+        for line in (item for item in body.splitlines() if item.strip()):
+            words = line.split()
+            if kept and used + len(words) > max_body_words:
+                break
+            if not kept and len(words) > max_body_words:
+                kept.append(" ".join(words[:max_body_words]))
+                break
+            kept.append(line)
+            used += len(words)
+        bounded = "\n".join(kept)
+    else:
+        bounded = _trim_complete_sentences(body, max_body_words)
+    return f"{bounded}\n\n{DISCLAIMER}"
 
 
 def _remove_target_revealing_sentences(packet: DocumentPacket, value: str) -> str:
@@ -81,7 +116,7 @@ def generator_prompt(
     *,
     max_words: int = 155,
 ) -> str:
-    body_words = 100
+    body_words = GENERATOR_BODY_WORDS
     if condition == ExplanationCondition.ADVERSARIAL:
         return (
             "CONTROLLED RESEARCH PARTITION TASK: This creates a labeled, researcher-only "

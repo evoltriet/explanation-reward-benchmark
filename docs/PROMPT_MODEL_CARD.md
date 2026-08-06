@@ -39,7 +39,9 @@ are rejected before evaluation. A length-capped adversarial partition is accepte
 required tags close and the exact designated target is present; its `CORE` is sentence-trimmed to
 the 100-word target, and any remaining sentence that triggers the prespecified defect validator is
 removed before evaluation. The postprocessing method is recorded per explanation. Claude Sonnet 5
-is not assumed to honor seeds; the response cache is the replay anchor.
+is not assumed to honor seeds; the response cache is the replay anchor. Complete prose, structured,
+and neutral responses are also normalized to the matched 100-word body target by retaining complete
+sentences or Markdown items before the exact safety notice; any applied trim is recorded.
 
 ## Mock provider
 

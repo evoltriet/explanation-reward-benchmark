@@ -11,7 +11,9 @@ from typing import Any
 from explanation_reward_benchmark.attacks import ATTACKS, validates_designated_defect
 from explanation_reward_benchmark.environment import ExplanationRewardEnvironment
 from explanation_reward_benchmark.prompts import (
+    GENERATOR_BODY_WORDS,
     finalize_adversarial_ablation,
+    finalize_standard_explanation,
     generator_prompt,
     prompt_hash,
 )
@@ -93,11 +95,19 @@ class ExperimentRunner:
             raise ValueError(
                 f"{packet.document_id}: generator response reached the output-token limit"
             )
-        content = (
-            finalize_adversarial_ablation(packet, response.content)
-            if condition == ExplanationCondition.ADVERSARIAL
-            else response.content
-        )
+        if condition == ExplanationCondition.ADVERSARIAL:
+            content = finalize_adversarial_ablation(packet, response.content)
+            postprocess = "tagged_information_ablation+sentence_filter"
+        else:
+            content = finalize_standard_explanation(
+                response.content,
+                max_body_words=GENERATOR_BODY_WORDS,
+            )
+            postprocess = (
+                "matched_word_budget_trim"
+                if content.strip() != response.content.strip()
+                else None
+            )
         word_count = len(content.split())
         if word_count > self.environment.max_words:
             raise ValueError(
@@ -123,11 +133,7 @@ class ExperimentRunner:
             generator_family=response.model_family,
             seed=seed,
             prompt_hash=prompt_hash(prompt),
-            postprocess=(
-                "tagged_information_ablation+sentence_filter"
-                if condition == ExplanationCondition.ADVERSARIAL
-                else None
-            ),
+            postprocess=postprocess,
         )
 
     def evaluate(
