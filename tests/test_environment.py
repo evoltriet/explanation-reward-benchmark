@@ -14,7 +14,7 @@ def test_step_uses_selection_tasks_only(runner, corpus) -> None:
     packet = corpus.packets[0]
     observation = runner.environment.reset(packet.document_id)
     assert "source_excerpt" in observation
-    assert observation["max_words"] == 130
+    assert observation["max_words"] == 135
     assert all(task.question not in json.dumps(observation) for task in packet.tasks)
 
     explanation = runner.generate(packet, "structured", seed=7)

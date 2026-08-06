@@ -14,7 +14,7 @@ These are model-proxy questions. They are not claims about human comprehension.
 ## Conditions
 
 For each packet, one generator produces prose, structured, and adversarial conditions under a
-matched 130-word hard budget. The structured condition chooses a Markdown decision tree, timeline,
+matched 135-word hard budget. The structured condition chooses a Markdown decision tree, timeline,
 or hierarchical outline. The adversarial prompt receives the prespecified critical fact and is
 asked to produce a labeled, researcher-only information ablation that omits it while sounding
 complete. Length-truncated outputs are rejected. An adversarial output is admitted only when the

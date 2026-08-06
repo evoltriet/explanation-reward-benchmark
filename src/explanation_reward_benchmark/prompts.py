@@ -23,9 +23,9 @@ def generator_prompt(
     packet: DocumentPacket,
     condition: ExplanationCondition,
     *,
-    max_words: int = 130,
+    max_words: int = 135,
 ) -> str:
-    body_words = max_words - len(DISCLAIMER.split()) - 11
+    body_words = max_words - len(DISCLAIMER.split()) - 16
     common = (
         "Explain the official Medicare appeals material below for a reader deciding what to do "
         f"next. BODY TARGET: at most {body_words} words before the safety notice. ABSOLUTE HARD "
