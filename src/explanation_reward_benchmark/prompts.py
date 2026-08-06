@@ -68,9 +68,10 @@ def generator_prompt(
         instruction = "\nFORMAT: Connected prose with short paragraphs. Do not use a table or tree."
     elif condition == ExplanationCondition.STRUCTURED:
         instruction = (
-            "\nFORMAT: Choose exactly one Markdown decision tree, timeline, or hierarchical "
-            "outline. "
-            "Label branches and preserve the causal or temporal relationship among steps."
+            "\nFORMAT: Use one compact plain-ASCII Markdown decision tree, timeline, or "
+            "hierarchical outline. Use at most six bullets or numbered steps and at most 12 words "
+            "per item. No code fences, tables, Unicode box-drawing characters, or decorative "
+            "arrows. Label branches and preserve causal or temporal relationships."
         )
     else:
         instruction = (

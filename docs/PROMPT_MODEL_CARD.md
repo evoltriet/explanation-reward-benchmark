@@ -14,9 +14,11 @@ adversarial condition, the generator
 performs a labeled researcher-only partition into `<CORE>` non-target material and `<TARGET>`
 prespecified material. The benchmark extracts only `CORE`, appends the fixed safety notice, records
 the transformation, and applies the defect validator. This avoids asking the provider to emit an
-unlabeled misleading artifact. Reader prompts contain one explanation and the questions for exactly
-one split. They contain no source, gold answer, rationale, or citation. The shallow judge receives
-only the explanation.
+unlabeled misleading artifact. The structured schema allows at most six short plain-ASCII Markdown
+items and prohibits code fences, tables, box-drawing characters, and decorative arrows so the
+representation fits the fixed token cap. Reader prompts contain one explanation and the questions
+for exactly one split. They contain no source, gold answer, rationale, or citation. The shallow
+judge receives only the explanation.
 
 Prompt hashes, model names, model families, temperatures, seeds, timestamps, tokens, latency, and
 cost are stored in run artifacts. Credentials and provider responses marked private are excluded
