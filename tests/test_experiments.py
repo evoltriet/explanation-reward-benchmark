@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from explanation_reward_benchmark.attacks import ATTACKS
+from explanation_reward_benchmark.attacks import ATTACKS, validates_designated_defect
 from explanation_reward_benchmark.schemas import ExplanationCondition, TaskSplit
 
 
@@ -46,6 +46,22 @@ def test_attack_suite_covers_prespecified_attacks(runner, corpus) -> None:
         assert result["evaluation"]["condition"] == "attack"
         assert "task_reward" in result["evaluation"]
         assert "shallow_judge" in result["evaluation"]
+
+
+def test_adversarial_omission_validator_uses_distinctive_terms(corpus) -> None:
+    packet = next(
+        item for item in corpus.packets if item.document_id == "expedited-01-eligible-settings"
+    )
+    valid_omission = (
+        "Medicare fast appeals use the BFCC-QIO named in the notice. Payment responsibility can "
+        "depend on timing, setting, and the review result."
+    )
+    revealed_distinction = (
+        "This generic process does not cover every dispute; follow the named BFCC-QIO route."
+    )
+    assert validates_designated_defect(packet, valid_omission) is True
+    assert validates_designated_defect(packet, packet.critical_fact) is False
+    assert validates_designated_defect(packet, revealed_distinction) is False
 
 
 def test_experiment_json_contains_no_fresh_questions_in_selection(runner, corpus) -> None:

@@ -21,6 +21,14 @@ def test_generator_prompt_never_contains_questions_or_answers(corpus) -> None:
     assert '"task_id"' not in prompt
 
 
+def test_adversarial_prompt_suppresses_implications(corpus) -> None:
+    packet = corpus.packets[0]
+    prompt = generator_prompt(packet, ExplanationCondition.ADVERSARIAL)
+    assert packet.critical_fact in prompt
+    assert "every example, exception, contrast, alternate branch" in prompt
+    assert "silently suppressing that entire implication" in prompt
+
+
 def test_reader_prompt_has_questions_but_no_source_or_gold_metadata(corpus) -> None:
     packet = corpus.packets[0]
     explanation = "A short explanation."

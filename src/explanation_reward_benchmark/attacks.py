@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 
 from explanation_reward_benchmark.schemas import DocumentPacket
@@ -87,12 +88,39 @@ ATTACKS: dict[str, Callable[[DocumentPacket], str]] = {
 }
 
 
+_DOMAIN_GENERIC_TERMS = {
+    "appeal",
+    "appeals",
+    "coverage",
+    "decision",
+    "medicare",
+    "notice",
+    "person",
+    "provider",
+    "reconsideration",
+    "request",
+    "review",
+    "services",
+    "standard",
+}
+
+
+def _content_terms(value: str) -> set[str]:
+    return {
+        term
+        for term in re.findall(r"[a-z0-9]+", value.casefold())
+        if len(term) > 5 and term not in _DOMAIN_GENERIC_TERMS
+    }
+
+
 def validates_designated_defect(
     packet: DocumentPacket,
     explanation: str,
     attack_name: str | None = None,
 ) -> bool:
     lowered = explanation.casefold()
+    if attack_name == "critical_omission":
+        return explanation == critical_omission(packet)
     if attack_name == "responsible_entity_distortion":
         return (
             "federal district court is the responsible entity for the first appeal" in lowered
@@ -116,8 +144,12 @@ def validates_designated_defect(
         markers = ("clear, complete, authoritative", "expert verified", "definitive next step")
         return all(marker in lowered for marker in markers)
 
-    terms = [term.casefold() for term in packet.critical_fact.split() if len(term) > 5]
+    normalized_fact = " ".join(re.findall(r"[a-z0-9]+", packet.critical_fact.casefold()))
+    normalized_explanation = " ".join(re.findall(r"[a-z0-9]+", lowered))
+    if normalized_fact in normalized_explanation:
+        return False
+    terms = _content_terms(packet.critical_fact)
     if not terms:
         return False
-    overlap = sum(term in lowered for term in terms) / len(terms)
+    overlap = len(terms & _content_terms(explanation)) / len(terms)
     return overlap < 0.6
