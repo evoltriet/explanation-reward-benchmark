@@ -83,7 +83,12 @@ def test_openrouter_parses_exact_usage_and_omits_unsupported_seed() -> None:
                 "id": "call-1",
                 "model": "anthropic/generator",
                 "provider": "Anthropic",
-                "choices": [{"message": {"content": "A bounded explanation."}}],
+                "choices": [
+                    {
+                        "message": {"content": "A bounded explanation."},
+                        "finish_reason": "stop",
+                    }
+                ],
                 "usage": {
                     "prompt_tokens": 111,
                     "completion_tokens": 22,
@@ -109,6 +114,7 @@ def test_openrouter_parses_exact_usage_and_omits_unsupported_seed() -> None:
     assert response.cached_tokens == 7
     assert response.upstream_provider == "Anthropic"
     assert response.request_id == "call-1"
+    assert response.finish_reason == "stop"
 
 
 def test_openrouter_enforces_json_output_cap_and_mandatory_minimal_reasoning() -> None:

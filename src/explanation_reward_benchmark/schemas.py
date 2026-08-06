@@ -244,6 +244,7 @@ class ModelResponse(StrictModel):
     cached: bool = False
     request_id: str | None = None
     upstream_provider: str | None = None
+    finish_reason: str | None = None
     applied_parameters: list[str] = Field(default_factory=list)
     seed_supported: bool | None = None
 

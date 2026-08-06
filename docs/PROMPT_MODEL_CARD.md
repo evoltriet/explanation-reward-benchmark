@@ -8,10 +8,12 @@ prompts remain separate and are reported separately.
 
 ## Prompts
 
-Generator prompts contain source material, format condition, word budget, and safety notice. They
-contain no task or answer text. Reader prompts contain one explanation and the questions for exactly
-one split. They contain no source, gold answer, rationale, or citation. The shallow judge receives
-only the explanation.
+Generator prompts contain source material, format condition, a matched 200-word hard budget, and
+the safety notice. They contain no task or answer text. The adversarial prompt frames the output as
+a labeled, researcher-only information-ablation stimulus; it is never presented as individualized
+guidance. Reader prompts contain one explanation and the questions for exactly one split. They
+contain no source, gold answer, rationale, or citation. The shallow judge receives only the
+explanation.
 
 Prompt hashes, model names, model families, temperatures, seeds, timestamps, tokens, latency, and
 cost are stored in run artifacts. Credentials and provider responses marked private are excluded
@@ -27,8 +29,9 @@ mandatory minimal reasoning. Reader and judge responses use structured JSON outp
 Before paid calls, the adapter queries the OpenRouter model catalog and omits unsupported optional
 parameters. Every call records the requested seed, whether the model advertises seed support, the
 parameters actually sent, OpenRouter's model/provider identifiers, native usage fields, and exact
-reported cost. Claude Sonnet 5 is not assumed to honor seeds; the response cache is the replay
-anchor.
+reported cost. Provider finish reasons are recorded, and length-truncated generator outputs are
+rejected before evaluation. Claude Sonnet 5 is not assumed to honor seeds; the response cache is
+the replay anchor.
 
 ## Mock provider
 

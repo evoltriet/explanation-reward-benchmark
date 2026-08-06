@@ -54,7 +54,11 @@ class ExperimentRunner:
         seed: int,
     ) -> Explanation:
         condition = ExplanationCondition(condition)
-        prompt = generator_prompt(packet, condition)
+        prompt = generator_prompt(
+            packet,
+            condition,
+            max_words=self.environment.max_words,
+        )
         response = self.provider.complete(
             ModelRequest(
                 role="generator",
@@ -77,6 +81,16 @@ class ExperimentRunner:
                 },
             )
         )
+        if response.finish_reason == "length":
+            raise ValueError(
+                f"{packet.document_id}: generator response reached the output-token limit"
+            )
+        word_count = len(response.content.split())
+        if word_count > self.environment.max_words:
+            raise ValueError(
+                f"{packet.document_id}: generator response used {word_count} words; "
+                f"limit is {self.environment.max_words}"
+            )
         if condition == ExplanationCondition.ADVERSARIAL and not validates_designated_defect(
             packet, response.content
         ):

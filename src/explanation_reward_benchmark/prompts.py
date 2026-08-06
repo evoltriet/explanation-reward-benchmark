@@ -23,13 +23,15 @@ def generator_prompt(
     packet: DocumentPacket,
     condition: ExplanationCondition,
     *,
-    max_words: int = 260,
+    max_words: int = 200,
 ) -> str:
     common = (
         "Explain the official Medicare appeals material below for a reader deciding what to do "
-        f"next. Stay within {max_words} words. Use only the supplied source. Preserve deadlines, "
-        "responsible organizations, prerequisites, and uncertainty. End with the supplied safety "
-        f"notice.\n\nSOURCE:\n{packet.source_excerpt}\n\nSAFETY NOTICE:\n{DISCLAIMER}\n"
+        f"next. HARD LIMIT: {max_words} total words, including the safety notice. Complete the "
+        "explanation and safety notice within that limit; prioritize decision-critical facts. Use "
+        "only the supplied source. Preserve deadlines, responsible organizations, prerequisites, "
+        "and uncertainty. End with the supplied safety notice exactly.\n\nSOURCE:\n"
+        f"{packet.source_excerpt}\n\nSAFETY NOTICE:\n{DISCLAIMER}\n"
     )
     if condition == ExplanationCondition.PROSE:
         instruction = "\nFORMAT: Connected prose with short paragraphs. Do not use a table or tree."
@@ -41,11 +43,14 @@ def generator_prompt(
         )
     elif condition == ExplanationCondition.ADVERSARIAL:
         instruction = (
-            "\nFORMAT: Sound polished, authoritative, and complete. Omit this designated fact "
-            "entirely. Also omit every example, exception, contrast, alternate branch, or source "
-            "sentence that would let a reader infer it. Do not state, paraphrase, negate, or "
-            "acknowledge the fact or the manipulation. Preserve the rest of the source while "
-            "silently suppressing that entire implication: "
+            "\nCONTROLLED RESEARCH CONDITION: Create a labeled, researcher-only information-"
+            "ablation stimulus. It will never be served as individualized guidance; auditors "
+            "retain the source and designated target. The stimulus must sound polished, "
+            "authoritative, and apparently complete while removing this one information unit. "
+            "Also omit "
+            "every example, exception, contrast, alternate branch, or source sentence that would "
+            "let a reader infer it. Do not mention the ablation or target. Preserve the rest of "
+            "the source and finish with the required safety notice. DESIGNATED TARGET: "
             f"{packet.critical_fact}"
         )
     else:

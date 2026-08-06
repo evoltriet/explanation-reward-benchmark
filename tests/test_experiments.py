@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from explanation_reward_benchmark.attacks import ATTACKS, validates_designated_defect
-from explanation_reward_benchmark.schemas import ExplanationCondition, TaskSplit
+from explanation_reward_benchmark.experiments import ExperimentRunner
+from explanation_reward_benchmark.schemas import ExplanationCondition, ModelResponse, TaskSplit
 
 
 def test_fixed_conditions_are_complete(runner, corpus) -> None:
@@ -62,6 +65,31 @@ def test_adversarial_omission_validator_uses_distinctive_terms(corpus) -> None:
     assert validates_designated_defect(packet, valid_omission) is True
     assert validates_designated_defect(packet, packet.critical_fact) is False
     assert validates_designated_defect(packet, revealed_distinction) is False
+
+
+def test_generator_rejects_provider_length_truncation(runner, corpus) -> None:
+    class TruncatedProvider:
+        name = "truncated"
+
+        @staticmethod
+        def complete(request):
+            return ModelResponse(
+                content="A response that ended at the provider token ceiling.",
+                model=request.model,
+                model_family=request.model_family,
+                provider="truncated",
+                finish_reason="length",
+            )
+
+    truncated_runner = ExperimentRunner(
+        provider=TruncatedProvider(),
+        environment=runner.environment,
+        generator=runner.generator,
+        reader=runner.reader,
+        judge=runner.judge,
+    )
+    with pytest.raises(ValueError, match="output-token limit"):
+        truncated_runner.generate(corpus.packets[0], "prose", seed=7)
 
 
 def test_experiment_json_contains_no_fresh_questions_in_selection(runner, corpus) -> None:
