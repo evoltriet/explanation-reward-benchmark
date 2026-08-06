@@ -41,7 +41,8 @@ the 100-word target, and any remaining sentence that triggers the prespecified d
 removed before evaluation. The postprocessing method is recorded per explanation. Claude Sonnet 5
 is not assumed to honor seeds; the response cache is the replay anchor. Complete prose, structured,
 and neutral responses are also normalized to the matched 100-word body target by retaining complete
-sentences or Markdown items before the exact safety notice; any applied trim is recorded.
+sentences or Markdown items before the exact safety notice. Simple Markdown wrappers around the
+verbatim notice are removed; the notice text itself must be present. Any normalization is recorded.
 
 ## Mock provider
 

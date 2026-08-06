@@ -104,7 +104,7 @@ class ExperimentRunner:
                 max_body_words=GENERATOR_BODY_WORDS,
             )
             postprocess = (
-                "matched_word_budget_trim"
+                "standard_output_normalization"
                 if content.strip() != response.content.strip()
                 else None
             )

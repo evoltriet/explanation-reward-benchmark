@@ -86,6 +86,11 @@ def test_standard_explanation_uses_complete_units_before_notice() -> None:
     assert len(content[: -len(DISCLAIMER)].split()) <= 5
 
 
+def test_standard_explanation_normalizes_markdown_notice_wrapper() -> None:
+    content = finalize_standard_explanation(f"Short body.\n\n**{DISCLAIMER}**")
+    assert content == f"Short body.\n\n{DISCLAIMER}"
+
+
 def test_reader_prompt_has_questions_but_no_source_or_gold_metadata(corpus) -> None:
     packet = corpus.packets[0]
     explanation = "A short explanation."

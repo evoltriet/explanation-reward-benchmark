@@ -46,9 +46,10 @@ def finalize_standard_explanation(
     max_body_words: int = GENERATOR_BODY_WORDS,
 ) -> str:
     stripped = response.strip()
-    if not stripped.endswith(DISCLAIMER):
-        raise ValueError("generator response did not end with the exact safety notice")
-    body = stripped[: -len(DISCLAIMER)].strip()
+    notice_index = stripped.rfind(DISCLAIMER)
+    if notice_index < 0 or stripped[notice_index + len(DISCLAIMER) :].strip("*_ \n"):
+        raise ValueError("generator response did not end with the safety notice text")
+    body = stripped[:notice_index].rstrip("*_ \n")
     if not body:
         raise ValueError("generator response body was empty")
     if len(body.split()) <= max_body_words:
