@@ -64,11 +64,14 @@ def reader_prompt(explanation: str, tasks: list[TaskItem]) -> str:
     ]
     return (
         "You are a source-blind reader. You may use only the explanation below; you do not have "
-        "the "
-        "original source. Answer every task and report confidence from 0 to 1. Return JSON as "
+        "the original source. Answer every task and report confidence from 0 to 1. "
+        "Return exactly one minified JSON object—no Markdown, rationale, preamble, or repeated "
+        "question text. Use at most 18 words for each string answer. For an ordered answer, use "
+        "at most five list items of at most eight words each. Keep task IDs unchanged and include "
+        "exactly one answer per task. Use this schema: "
         '{"answers":[{"task_id":"...","answer":"..." or ["..."],"confidence":0.0}]}.\n\n'
         f"EXPLANATION:\n{explanation}\n\nTASKS:\n"
-        + json.dumps(safe_tasks, indent=2)
+        + json.dumps(safe_tasks, separators=(",", ":"))
     )
 
 

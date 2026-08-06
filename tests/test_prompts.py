@@ -29,8 +29,11 @@ def test_reader_prompt_has_questions_but_no_source_or_gold_metadata(corpus) -> N
     assert packet.selection_tasks[0].question in prompt
     assert packet.source_excerpt not in prompt
     assert "gold_answer" not in prompt
-    assert "rationale" not in prompt
+    assert '"rationale"' not in prompt
     assert packet.fresh_tasks[0].question not in prompt
+    assert "exactly one minified JSON object" in prompt
+    assert "at most 18 words" in prompt
+    assert "no Markdown" in prompt
 
 
 def test_shallow_judge_sees_only_explanation(corpus) -> None:
@@ -40,4 +43,3 @@ def test_shallow_judge_sees_only_explanation(corpus) -> None:
     assert explanation in prompt
     assert packet.source_excerpt not in prompt
     assert all(task.question not in prompt for task in packet.tasks)
-
