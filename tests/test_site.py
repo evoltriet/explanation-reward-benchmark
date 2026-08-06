@@ -35,4 +35,11 @@ def test_static_site_has_no_external_runtime_or_persistence(repo_root) -> None:
     )
     assert completed.returncode == 0, completed.stdout + completed.stderr
     payload = json.loads((repo_root / "site" / "data.json").read_text(encoding="utf-8"))
-    assert payload["report"] is None
+    report_path = (
+        repo_root / "results" / "pre-freeze-openrouter-balanced-v1" / "report.json"
+    )
+    if report_path.exists():
+        expected = json.loads(report_path.read_text(encoding="utf-8"))
+        assert payload["report"] == expected
+    else:
+        assert payload["report"] is None
