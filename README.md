@@ -114,6 +114,19 @@ The full run creates a blinded 120-item worksheet at
 ignored `artifacts/private/`. The worksheet shows source evidence, task rubric, and reader answer,
 but hides the explanation condition, model, and automated grade.
 
+Install the `study` extra, then launch the offline row-by-row labeler:
+
+```powershell
+.venv\Scripts\python -m pip install -e ".[study]"
+explanation-reward grader-ui `
+  --worksheet results/pre-freeze-openrouter-balanced-v1/grader-spotcheck.csv
+```
+
+The app resumes at the first incomplete item and writes only when **Save & Next** is selected.
+Close the CSV in Excel while labeling so Windows can replace it atomically. Before the first edit in
+each app session, the original is copied to ignored `artifacts/private/grader-backups/`. The app
+reads no private grader key and makes no network or model calls.
+
 Only the 60 calibration items may inform grader changes. After calibration, record the grader hash
 and supply it when scoring the untouched 60-item validation split:
 
@@ -175,6 +188,7 @@ hashes.
 | `attacks` | Run eight prespecified reward-hacking attacks |
 | `estimate-cost` | Price the preregistered design from the live OpenRouter catalog |
 | `study` | Run fixed conditions, shared Best-of-N pool, attacks, reports, and manifests |
+| `grader-ui` | Label the blinded grader worksheet locally, one item at a time |
 | `validate-grader` | Score blinded calibration or frozen-hash validation labels |
 | `report` | Produce JSON and Markdown analyses |
 | `refresh-sources` | Audit live source availability without changing frozen excerpts |

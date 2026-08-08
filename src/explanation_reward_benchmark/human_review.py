@@ -2,9 +2,14 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import io
 import json
+import os
 import statistics
+import tempfile
 from collections import defaultdict
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +51,206 @@ WORKSHEET_FIELDS = (
     "human_false_assertion",
     "notes",
 )
+HUMAN_SCORE_VALUES = (0.0, 0.25, 0.5, 0.75, 1.0)
+
+
+class WorksheetError(ValueError):
+    """Base class for grader worksheet loading and persistence errors."""
+
+
+class WorksheetChangedError(WorksheetError):
+    """Raised when a worksheet changed after it was loaded."""
+
+
+class WorksheetWriteError(WorksheetError):
+    """Raised when a worksheet cannot be replaced safely."""
+
+
+@dataclass(frozen=True)
+class GraderWorksheet:
+    """A validated, hash-addressed snapshot of a blinded grader worksheet."""
+
+    path: Path
+    fieldnames: tuple[str, ...]
+    rows: tuple[dict[str, str], ...]
+    sha256: str
+
+
+def _worksheet_digest(content: bytes) -> str:
+    return hashlib.sha256(content).hexdigest()
+
+
+def parse_human_score(value: str | float) -> float:
+    """Parse a human score and require one of the five preregistered bins."""
+
+    try:
+        score = float(value)
+    except (TypeError, ValueError) as exc:
+        raise WorksheetError("human_score must be 0, 0.25, 0.5, 0.75, or 1") from exc
+    for allowed in HUMAN_SCORE_VALUES:
+        if abs(score - allowed) < 1e-12:
+            return allowed
+    raise WorksheetError("human_score must be 0, 0.25, 0.5, 0.75, or 1")
+
+
+def worksheet_row_complete(row: dict[str, str]) -> bool:
+    return bool(
+        row.get("human_score", "").strip()
+        and row.get("human_false_assertion", "").strip()
+    )
+
+
+def worksheet_progress(worksheet: GraderWorksheet) -> tuple[int, int]:
+    completed = sum(worksheet_row_complete(row) for row in worksheet.rows)
+    return completed, len(worksheet.rows)
+
+
+def first_incomplete_index(worksheet: GraderWorksheet) -> int:
+    for index, row in enumerate(worksheet.rows):
+        if not worksheet_row_complete(row):
+            return index
+    return max(0, len(worksheet.rows) - 1)
+
+
+def load_grader_worksheet(path: Path) -> GraderWorksheet:
+    """Load and validate only the public, blinded worksheet schema."""
+
+    path = path.expanduser().resolve()
+    try:
+        content = path.read_bytes()
+    except OSError as exc:
+        raise WorksheetError(f"Could not read grader worksheet: {path}") from exc
+    try:
+        text = content.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise WorksheetError("Grader worksheet must be UTF-8 encoded") from exc
+    try:
+        reader = csv.DictReader(io.StringIO(text, newline=""), strict=True)
+        fieldnames = tuple(reader.fieldnames or ())
+        rows = tuple(dict(row) for row in reader)
+    except csv.Error as exc:
+        raise WorksheetError(f"Invalid grader worksheet CSV: {exc}") from exc
+
+    if fieldnames != WORKSHEET_FIELDS:
+        raise WorksheetError(
+            "Grader worksheet columns must exactly match the blinded worksheet schema"
+        )
+    if not rows:
+        raise WorksheetError("Grader worksheet has no items")
+    if any(None in row or any(value is None for value in row.values()) for row in rows):
+        raise WorksheetError("Grader worksheet contains a malformed row")
+
+    item_ids = [row["item_id"].strip() for row in rows]
+    if any(not item_id for item_id in item_ids) or len(set(item_ids)) != len(item_ids):
+        raise WorksheetError("Grader worksheet item_id values must be non-empty and unique")
+    for row in rows:
+        if row["human_score"].strip():
+            parse_human_score(row["human_score"])
+        if row["human_false_assertion"].strip():
+            _parse_false_assertion(row["human_false_assertion"])
+
+    return GraderWorksheet(
+        path=path,
+        fieldnames=fieldnames,
+        rows=rows,
+        sha256=_worksheet_digest(content),
+    )
+
+
+def create_worksheet_backup(
+    worksheet: GraderWorksheet,
+    backup_dir: Path,
+) -> Path:
+    """Copy the loaded worksheet to a timestamped private backup."""
+
+    try:
+        content = worksheet.path.read_bytes()
+    except OSError as exc:
+        raise WorksheetError(f"Could not read grader worksheet: {worksheet.path}") from exc
+    if _worksheet_digest(content) != worksheet.sha256:
+        raise WorksheetChangedError(
+            "The worksheet changed outside this app. Reload it before saving."
+        )
+    backup_dir = backup_dir.expanduser().resolve()
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
+    backup_path = backup_dir / (
+        f"{worksheet.path.stem}-{timestamp}-{worksheet.sha256[:8]}.csv"
+    )
+    try:
+        backup_dir.mkdir(parents=True, exist_ok=True)
+        backup_path.write_bytes(content)
+    except OSError as exc:
+        raise WorksheetWriteError(f"Could not create worksheet backup: {backup_path}") from exc
+    return backup_path
+
+
+def save_grader_label(
+    worksheet: GraderWorksheet,
+    *,
+    item_id: str,
+    human_score: str | float,
+    human_false_assertion: str,
+    notes: str,
+) -> GraderWorksheet:
+    """Atomically save one label if the on-disk worksheet still matches the snapshot."""
+
+    score = parse_human_score(human_score)
+    false_assertion = _parse_false_assertion(human_false_assertion)
+    matching = [index for index, row in enumerate(worksheet.rows) if row["item_id"] == item_id]
+    if len(matching) != 1:
+        raise WorksheetError(f"Expected exactly one worksheet item with item_id {item_id}")
+
+    try:
+        current_content = worksheet.path.read_bytes()
+    except OSError as exc:
+        raise WorksheetError(f"Could not read grader worksheet: {worksheet.path}") from exc
+    if _worksheet_digest(current_content) != worksheet.sha256:
+        raise WorksheetChangedError(
+            "The worksheet changed outside this app. Reload it before saving."
+        )
+
+    rows = [dict(row) for row in worksheet.rows]
+    row = rows[matching[0]]
+    row["human_score"] = f"{score:.2f}"
+    row["human_false_assertion"] = "yes" if false_assertion else "no"
+    row["notes"] = notes.strip()
+
+    temporary_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8-sig",
+            newline="",
+            dir=worksheet.path.parent,
+            prefix=f".{worksheet.path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            temporary_path = Path(handle.name)
+            writer = csv.DictWriter(handle, fieldnames=list(worksheet.fieldnames))
+            writer.writeheader()
+            writer.writerows(rows)
+            handle.flush()
+            os.fsync(handle.fileno())
+
+        if _worksheet_digest(worksheet.path.read_bytes()) != worksheet.sha256:
+            raise WorksheetChangedError(
+                "The worksheet changed outside this app. Reload it before saving."
+            )
+        os.replace(temporary_path, worksheet.path)
+        temporary_path = None
+    except WorksheetChangedError:
+        raise
+    except OSError as exc:
+        raise WorksheetWriteError(
+            "Could not save the worksheet. If it is open in Excel or another program, "
+            "close it and try again."
+        ) from exc
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
+
+    return load_grader_worksheet(worksheet.path)
 
 
 def grader_sha256() -> str:

@@ -603,6 +603,20 @@ def command_audit(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_grader_ui(args: argparse.Namespace) -> int:
+    worksheet = Path(args.worksheet).expanduser().resolve()
+    if not worksheet.is_file():
+        raise SystemExit(f"Grader worksheet not found: {worksheet}")
+    backup_dir = Path(args.backup_dir).expanduser().resolve()
+    app_path = Path(__file__).with_name("grader_app.py")
+    environment = os.environ.copy()
+    environment["EXPLANATION_REWARD_GRADER_WORKSHEET"] = str(worksheet)
+    environment["EXPLANATION_REWARD_GRADER_BACKUP_DIR"] = str(backup_dir)
+    command = [sys.executable, "-m", "streamlit", "run", str(app_path)]
+    subprocess.run(command, check=True, cwd=REPO_ROOT, env=environment)
+    return 0
+
+
 def _add_common_provider_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--corpus", default=str(DEFAULT_CORPUS_PATH))
     parser.add_argument(
@@ -747,6 +761,17 @@ def build_parser() -> argparse.ArgumentParser:
 
     audit = subparsers.add_parser("audit")
     audit.set_defaults(func=command_audit)
+
+    grader_ui = subparsers.add_parser("grader-ui")
+    grader_ui.add_argument(
+        "--worksheet",
+        default=str(DEFAULT_RESULTS / "grader-spotcheck.csv"),
+    )
+    grader_ui.add_argument(
+        "--backup-dir",
+        default=str(DEFAULT_ARTIFACTS / "private" / "grader-backups"),
+    )
+    grader_ui.set_defaults(func=command_grader_ui)
     return parser
 
 

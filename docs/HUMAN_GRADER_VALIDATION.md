@@ -40,6 +40,21 @@ For every row, enter:
 Do not try to infer the hidden condition or consult the automated grade. Review the evidence and
 rubric shown in the row.
 
+### Local labeling interface
+
+Run the offline Streamlit interface from the repository root:
+
+```powershell
+explanation-reward grader-ui `
+  --worksheet results/pre-freeze-openrouter-balanced-v1/grader-spotcheck.csv
+```
+
+It displays one blinded row at a time, resumes at the first incomplete item, and updates the CSV
+only through **Save & Next**. `human_score` is selected from `0.00`, `0.25`, `0.50`, `0.75`, and
+`1.00`; `human_false_assertion` must be `yes` or `no`. Close the worksheet in Excel while the app
+is open. A timestamped pre-edit backup is written to ignored
+`artifacts/private/grader-backups/` before the first save in each session.
+
 ## Calibration, freeze, and validation
 
 Only the 60 calibration rows may be used to revise lexical matching or prohibited-fact detection.
